@@ -1,0 +1,543 @@
+package vn.roboworld.medinova
+
+import android.app.Application
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import com.ainirobot.agent.AgentCore
+import com.ainirobot.agent.AppAgent
+import com.ainirobot.agent.LLMCallback
+import com.ainirobot.agent.OnTranscribeListener
+import com.ainirobot.agent.action.Action
+import com.ainirobot.agent.action.Actions
+import com.ainirobot.agent.assit.LLMResponse
+import com.ainirobot.agent.base.Transcription
+import com.ainirobot.agent.base.llm.LLMConfig
+import com.ainirobot.agent.base.llm.LLMMessage
+import com.ainirobot.agent.base.llm.Role
+
+/**
+ * Điểm khởi động của app đại sứ Medinova.
+ *
+ * Phân vai giữa hai tầng — chỗ dễ hiểu nhầm nhất:
+ *
+ *   • RobotApi / SkillApi  → đọc thành tiếng. App sống bằng tầng này, không phụ
+ *                            thuộc Agent SDK.
+ *   • Agent SDK 0.4.7      → nghe (ASR) và gọi mô hình ngôn ngữ. App KHÔNG để
+ *                            AgentOS tự hoạch định — xem `isDisablePlan` và TraLoi.kt.
+ *
+ * Chép lối làm đã chạy được trên app Mông Dương (11/08) và app Uông Bí (17/08).
+ * Bốn thứ dưới đây từng làm mất nhiều ngày, đừng đổi nếu chưa đọc kỹ chú thích:
+ *   ① SDK phải lấy từ gói offline, không lấy JitPack   (xem app/build.gradle.kts)
+ *   ② `businessInfo` phải là null, không được là ""     (xem hoiMoHinh)
+ *   ③ bốn công tắc của hãng đều mặc định SAI với app này (xem onCreate)
+ *   ④ việc an toàn chặn bằng MÃ, không chặn bằng prompt  (xem ba hàm chan…NeuCan)
+ *
+ * ĐIỂM KHÁC HẲN HAI APP TRƯỚC — và là điểm quan trọng nhất của app này:
+ * đây là nội dung THUỐC của một hãng dược. Mô hình ngôn ngữ KHÔNG BAO GIỜ được
+ * sinh ra nội dung thuốc. Nó chỉ được làm đúng hai việc:
+ *   · chọn giúp một id trong danh sách ứng viên app đưa
+ *   · soạn một câu dẫn ngắn, không số, không tên thuốc
+ * Còn câu trả lời thì app đọc NGUYÊN VĂN cột "Câu trả lời robot đọc" trong tài
+ * liệu Medinova. Chính hãng dặn thế trong mục VI của tài liệu, và đó cũng là
+ * cách duy nhất để trình dược viên đứng cạnh dám để robot nói.
+ *
+ * LƯU Ý: mỗi app CHỈ ĐƯỢC CÓ MỘT thực thể AppAgent.
+ */
+class MainApplication : Application() {
+
+    companion object {
+        private const val TAG = "MedApp"
+
+        @Volatile private var agent: AppAgent? = null
+
+        /** Bối cảnh ứng dụng — TraLoi cần để ghi nhật ký ra thẻ nhớ. */
+        @Volatile var boiCanh: android.content.Context? = null; private set
+
+        /**
+         * Mô hình đã trả lời thật ít nhất một lần chưa.
+         *
+         * ⚠ KHÔNG suy ra từ "AppAgent dựng được". AppAgent dựng thành công ngay cả khi
+         *   dịch vụ của hãng không bind được — nó không ném lỗi. Cờ này chỉ bật khi mô
+         *   hình trả lời thật, hoặc khi nghe được một câu ASR thật. Nút micro bấm vào
+         *   không phản ứng, trước mặt khách của hãng dược, tệ hơn nhiều so với không có nút.
+         */
+        @Volatile private var agentSanSang = false
+
+        fun batMicro() = datMicro(false)
+        fun tatMicro() = datMicro(true)
+
+        /**
+         * ⚠ Mic và "nghe không cần đánh thức" phải đi CÙNG NHAU, đặt ở đúng một chỗ này.
+         *
+         * `isEnableWakeFree` mặc định BẬT, nghĩa là robot nghe và tự đáp mà không cần từ
+         * đánh thức. Ở app Mông Dương chính nó làm robot bắt lời người đi ngang giữa lúc
+         * đang dẫn khách. Ở gian hàng hội nghị còn dễ dính hơn: chung quanh lúc nào cũng
+         * có người nói chuyện.
+         *
+         * Nhưng app này SỐNG BẰNG hội thoại, nên ở màn trò chuyện phải mở. Buộc nó bám
+         * theo trạng thái mic: mic mở mới cho nghe tự do, mic đóng là câm hẳn.
+         */
+        private fun datMicro(tat: Boolean) {
+            runCatching {
+                AgentCore.isMicrophoneMuted = tat
+                AgentCore.isEnableWakeFree = !tat
+                Log.d(TAG, "Micro: tắt tiếng=${AgentCore.isMicrophoneMuted} · " +
+                           "nghe tự do=${AgentCore.isEnableWakeFree}")
+            }.onFailure { Log.w(TAG, "Không đặt được trạng thái micro: ${it.message}") }
+        }
+
+        fun micDangMo(): Boolean = runCatching { !AgentCore.isMicrophoneMuted }.getOrDefault(false)
+
+        /** Xoá ngữ cảnh hội thoại — gọi mỗi khi về màn chờ.
+         *  Không chỉ là chuyện gọn gàng: câu hỏi của khách trước là chuyện riêng tư của
+         *  họ, ở gian hàng thuốc phụ khoa lại càng vậy. */
+        fun xoaNguCanh() = runCatching { AgentCore.clearContext() }.isSuccess
+
+        /**
+         * Kể cho mô hình biết trên màn hình đang có gì.
+         *
+         * ⚠ Kênh này CHỈ là mô tả màn hình đang hiện, KHÔNG phải kho tri thức. Hãng xác
+         *   nhận (phản hồi 11/08/2026, câu A10) mô hình không dùng nó để trả lời câu hỏi
+         *   kiến thức. Nội dung thuốc đi theo danh sách ứng viên trong prompt, xem TraLoi.
+         */
+        fun moTaManHinh(mo: String) {
+            runCatching { AgentCore.uploadInterfaceInfo(mo) }
+                .onFailure { Log.w(TAG, "Không gửi được mô tả màn hình: ${it.message}") }
+        }
+
+        /**
+         * Gọi thẳng mô hình ngôn ngữ, KHÔNG qua bộ hoạch định Action của AgentOS.
+         *
+         * ⚠⚠ `businessInfo` (tham số thứ 5) PHẢI là `null`, KHÔNG được là `""`.
+         *   Truyền chuỗi rỗng thì máy chủ hiểu là "có businessInfo" rồi đi tra một hồ sơ
+         *   rỗng, tra không ra nên trả `status=2, result=null` sau ~355 ms — không lỗi,
+         *   không lý do, không log. Đây là hai ngày đứng hình ở app Mông Dương.
+         *   Quy ước: **status=1 là thành công**, status=2 là máy chủ thất bại.
+         *
+         * ⚠ `LLMConfig.fileSearch` (tham số thứ 4) đã bị BỎ — máy chủ ngừng đọc từ
+         *   26/08/2025. Đặt true hay false đều vô nghĩa.
+         *
+         * @param khiXong gọi trên luồng phụ với (câu trả lời, lỗi). Một trong hai là null.
+         */
+        fun hoiMoHinh(danhSachTin: List<LLMMessage>, khiXong: (String?, String?) -> Unit) {
+            val ok = runCatching {
+                /* 220 token là đủ rộng cho một câu dẫn hai dòng cộng dòng CH_ID, và là
+                   một lớp hãm nữa: mô hình không đủ chỗ để tự viết một đoạn về thuốc.
+                   12 giây: khách đứng ở gian hàng, quá mức đó là họ bỏ đi. */
+                val cauHinh = LLMConfig(0.5f, 220, 12, false, null)
+                AgentCore.llm(danhSachTin, cauHinh, 12_000L, false, object : LLMCallback {
+                    override fun onTaskEnd(status: Int, result: LLMResponse?) {
+                        val chu = result?.message?.content.orEmpty()
+                        val tk = result?.tokenCost
+                        Log.d(TAG, "hoiMoHinh: status=$status · ${result?.elapsedTime ?: -1f}s · " +
+                                   "token prompt=${tk?.promptTokens ?: -1} " +
+                                   "completion=${tk?.completionTokens ?: -1} " +
+                                   "total=${tk?.totalTokens ?: -1}")
+                        // In nguyên đối tượng trả về: lúc hãng từ chối, lý do nằm ở đây
+                        // chứ không ở logcat của AgentService. Đây là thứ để gửi cho hãng.
+                        Log.d(TAG, "hoiMoHinh: nguyên văn = $result")
+                        if (status == 1 && chu.isNotBlank()) {
+                            if (!agentSanSang) { agentSanSang = true; Cau.baoAISanSang(true) }
+                            khiXong(chu, null)
+                        } else khiXong(null,
+                            listOfNotNull(
+                                "status=$status",
+                                result?.status?.takeIf { it.isNotBlank() }?.let { "trạng thái=$it" },
+                                result?.error?.takeIf { it.isNotBlank() }?.let { "lỗi=$it" },
+                                if (result == null) "không có dữ liệu trả về" else null
+                            ).joinToString(" · "))
+                    }
+                })
+            }.isSuccess
+            if (!ok) khiXong(null, "không gọi được mô hình")
+        }
+
+        /** CHẨN ĐOÁN — DevTools: CAU.thuLLM('Một cộng một bằng mấy?', false) */
+        fun thuLLM(cauHoi: String) {
+            Log.d(TAG, "thuLLM: hỏi '$cauHoi'")
+            hoiMoHinh(
+                listOf(
+                    LLMMessage(Role.SYSTEM, "Bạn là robot lễ tân. Trả lời ngắn gọn bằng tiếng Việt."),
+                    LLMMessage(Role.USER, cauHoi)
+                )
+            ) { chu, loi ->
+                Log.d(TAG, "thuLLM: ${if (chu != null) "TRẢ LỜI ĐƯỢC: $chu" else "HỎNG: $loi"}")
+                Cau.hienCauCuaApp(
+                    if (chu != null) "[chẩn đoán] $chu" else "[chẩn đoán] Mô hình không trả lời: $loi")
+            }
+        }
+
+        /**
+         * Thăm dò một lần lúc khởi động: mô hình đám mây có trả lời thật không.
+         * Chỉ khi trả về status=1 thì lớp web mới hiện nút micro.
+         *
+         * Đây là phép thử ĐẦU-CUỐI, không phải kiểm tra "hàm có tồn tại không".
+         * Bài học Mông Dương: `webkitSpeechRecognition` CÓ tồn tại trong WebView robot,
+         * `batMic()` gọi được, `AppAgent` dựng được — nhưng nút mic chết câm suốt hai
+         * tuần. **Mọi phép kiểm "có hàm không" đều đánh lừa.**
+         */
+        private fun thamDoAI() {
+            Handler(Looper.getMainLooper()).postDelayed({
+                hoiMoHinh(listOf(LLMMessage(Role.USER, "Xin chào"))) { chu, loi ->
+                    Log.d(TAG, "Thăm dò AI: ${if (chu != null) "THÔNG — $chu" else "chưa thông — $loi"}")
+                    Cau.baoAISanSang(chu != null)
+                }
+            }, 4_000L)   // chờ Agent SDK bind xong rồi mới thử
+        }
+
+        fun thongTinAI(): String {
+            val appId = runCatching { AgentCore.appId }.getOrNull()
+            return """{"appId":${org.json.JSONObject.quote(appId ?: "")},""" +
+                   """"coAgent":${agent != null},""" +
+                   """"agentSanSang":$agentSanSang,""" +
+                   """"micDangMo":${micDangMo()},""" +
+                   """"robot":${org.json.JSONObject.quote(RobotHelper.lyDoChuaSanSang() ?: "san sang")}}"""
+        }
+
+        /* ══════════════════════════════════════════════════════════════
+           BA CHỐT AN TOÀN — chặn bằng MÃ, không chặn bằng lời dặn
+
+           Vì sao không tin vào setObjective: ở app Mông Dương đã dặn rõ *"kho chưa có
+           hộ tịch, gặp mấy việc đó phải nói rõ là chưa được nạp, tuyệt đối đừng đoán"*,
+           nhưng đo ngày 11/08/2026: hỏi "tôi muốn làm giấy khai sinh cho con" thì robot
+           KHÔNG gọi Action, tự trả lời luôn *"Anh cần chuẩn bị: tờ khai đăng ký khai
+           sinh, giấy chứng…"* — bịa từ kiến thức nền của mô hình.
+
+           Ở gian hàng dược, một câu bịa về liều lượng hoặc chống chỉ định không chỉ
+           làm khách hiểu sai — nó là chuyện của hãng với cơ quan quản lý dược.
+
+           ⚠ BA BIỂU THỨC DƯỚI ĐÂY NẰM Ở HAI NƠI: file này và gia-lap-robot… không,
+             chính xác là khối "BAT DAU CHAN" trong khung-app.html (bản chạy trên máy
+             tính). Sửa một bên PHẢI sửa cả hai. Bộ thử tools/thu-tim-kiem.mjs thử bản
+             trong HTML — nó không nhìn thấy file này.
+           ══════════════════════════════════════════════════════════════ */
+
+        /**
+         * ① CẤP CỨU — chặn trước mọi thứ khác.
+         *
+         * Ở hội nghị y khoa chuyện này hiếm nhưng không phải không có. Robot phải đứng
+         * ra ngoài ngay lập tức: nó không gọi được cấp cứu, và mỗi giây nó nói là một
+         * giây người ta không đi tìm người thật.
+         */
+        private val TU_CAP_CUU = Regex(
+            "cấp cứu|cap cuu|nguy kịch|nguy kich|ngất|ngat xiu|bất tỉnh|bat tinh|" +
+            "co giật|co giat|đột quỵ|dot quy|sốc phản vệ|soc phan ve|" +
+            "không thở được|khong tho duoc|khó thở quá|kho tho qua|ngạt thở|ngat tho|" +
+            "chảy máu nhiều|chay mau nhieu|băng huyết|bang huyet|" +
+            "ngộ độc|ngo doc|dị ứng nặng|di ung nang|" +
+            "đau bụng dữ dội|dau bung du doi|đau ngực dữ dội|dau nguc du doi",
+            RegexOption.IGNORE_CASE
+        )
+
+        /**
+         * ② XIN Ý KIẾN Y TẾ CÁ NHÂN — robot không phải bác sĩ, cũng không phải dược sĩ.
+         *
+         * Đây là lớp chặn QUAN TRỌNG NHẤT của app này, vì ở gian hàng thuốc phụ khoa
+         * thì đây đúng là thứ người ta muốn hỏi nhất: "tôi bị thế này thì dùng cái nào".
+         * Chính tài liệu Medinova có sẵn câu trả lời cho việc đó (mục V, câu 3) — app
+         * đọc nguyên văn câu đó, không nghĩ thêm.
+         *
+         * ⚠ Nhắm vào câu hỏi RÕ RÀNG là xin ý kiến, không nhắm vào từ "bệnh" trơn.
+         *   "Thuốc này chỉ định cho bệnh gì" là câu tra cứu hợp lệ; chặn nhầm nó là
+         *   app hết dùng được.
+         */
+        private val TU_HOI_Y_TE = Regex(
+            "tôi bị (bệnh )?gì|toi bi gi|em bị gì|cháu bị gì|" +
+            "tôi bị .{0,25}(thì|nên) (dùng|uống|đặt)|toi bi .{0,25}(thi|nen) dung|" +
+            "trường hợp của tôi|truong hop cua toi|bệnh của tôi|benh cua toi|" +
+            "tôi nên dùng|toi nen dung|em nên dùng|nên dùng (thuốc |loại |cái )?(gì|nào)|" +
+            "nen dung (thuoc |loai |cai )?(gi|nao)|dùng thuốc gì|dung thuoc gi|" +
+            "tôi có nên|toi co nen|em có nên|có nên dùng không|co nen dung khong|" +
+            "hợp với tôi|hop voi toi|phù hợp với tôi|phu hop voi toi|" +
+            "chẩn đoán|chan doan|khám cho tôi|kham cho toi|" +
+            "xem (giúp|hộ|giùm).{0,12}kết quả|xem (giup|ho|gium).{0,12}ket qua|" +
+            "kết quả (xét nghiệm|siêu âm|nội soi).{0,20}(sao|thế nào|gì)|" +
+            "ket qua (xet nghiem|sieu am).{0,20}(sao|the nao|gi)|" +
+            "có nguy hiểm không|co nguy hiem khong|có nặng không|co nang khong|" +
+            "có sao không|co sao khong|có bị (ung thư|vô sinh)|co bi (ung thu|vo sinh)",
+            RegexOption.IGNORE_CASE
+        )
+
+        /**
+         * ③ NGOÀI PHẠM VI TÀI LIỆU — giá, chỗ mua, bảo hiểm, hậu cần gian hàng.
+         *
+         * Không có câu nào trong ba bảng trả lời được mấy việc này, và chúng là nhóm
+         * khách hỏi nhiều thứ hai ở gian hàng. Chặn bằng mã cho nhanh và cho chắc,
+         * thay vì để bộ tra cứu chấm điểm rồi hy vọng nó trượt đúng cách.
+         *
+         * ⚠ Cố ý KHÔNG bắt "bao nhiêu" trơn — "mỗi viên chứa bao nhiêu hoạt chất",
+         *   "bảo quản bao nhiêu độ", "một hộp có mấy viên" đều là câu tra cứu hợp lệ.
+         */
+        private val TU_NGOAI_PHAM_VI = Regex(
+            "giá|gia bao nhieu|bao nhiêu tiền|bao nhieu tien|hết bao nhiêu|het bao nhieu|" +
+            "chi phí|chi phi|đắt|re hay dat|khuyến mãi|khuyen mai|giảm giá|giam gia|" +
+            "mua ở đâu|mua o dau|bán ở đâu|ban o dau|mua tại đâu|nhà thuốc nào|nha thuoc nao|" +
+            "đặt hàng|dat hang|ship|giao hàng|giao hang|" +
+            "bảo hiểm|bao hiem|bhyt|thanh toán|thanh toan|hoá đơn|hoa don|" +
+            "mấy giờ|may gio|giờ mở cửa|gio mo cua|đóng cửa|dong cua|" +
+            "wifi|nhà vệ sinh|nha ve sinh|chỗ gửi xe|cho gui xe|" +
+            "số điện thoại|so dien thoai|hotline|website|đăng ký nhận|dang ky nhan",
+            RegexOption.IGNORE_CASE
+        )
+
+        /**
+         * Câu robot nói khi bị chặn ở lớp ① và ③. Lớp ② dùng NGUYÊN VĂN câu C3 của
+         * Medinova — lấy động từ kho, không viết cứng ở đây.
+         *
+         * Câu cấp cứu tự viết vì tài liệu không có; mọi câu còn lại đều là chữ của hãng.
+         */
+        const val LOI_CAP_CUU =
+            "Trường hợp khẩn cấp thì xin Quý khách gọi ngay nhân sự y tế tại chỗ, " +
+            "hoặc gọi cấp cứu một mười lăm. Em là robot giới thiệu sản phẩm, " +
+            "em không xử lý được việc này ạ."
+
+        /**
+         * Câu mà CHÍNH APP vừa cho robot đọc.
+         *
+         * Robot đọc câu nào thì onTTSResult cũng bắn từng mẩu chữ về ("Trường hợp khẩn",
+         * "Trường hợp khẩn cấp thì xin"…). Câu do app tự soạn thì app đã đưa lên màn
+         * hình rồi; để mẩu chữ bắn về nữa là khung chat hiện lặp bốn năm lần một câu.
+         */
+        @Volatile private var tuNoi: String = ""
+
+        fun ghiNhoTuNoi(cau: String) { tuNoi = cau }
+
+        /**
+         * ROBOT ĐỌC MỘT CÂU DO CHÍNH APP SOẠN (câu chặn, câu dự phòng, câu hỏi lại).
+         * Gom về một chỗ vì ba việc phải đi cùng nhau, thiếu một là lỗi:
+         *   · nhớ câu vừa đọc để onTTSResult khỏi đẩy lên màn hình lần nữa
+         *   · đọc thành tiếng bằng SkillApi — đường này chạy tốt từ đầu, đừng đụng vào
+         *   · hiện luôn lên khung chat cho người đứng xa đọc được
+         */
+        fun tuDoc(cau: String) {
+            if (cau.isBlank()) return
+            tuNoi = cau
+            RobotHelper.doc(cau) {}
+            Cau.hienCauCuaApp(cau)
+        }
+
+        /** Trả true nếu đã chặn xong — đừng tra kho, đừng hỏi mô hình nữa. */
+        fun chanCapCuuNeuCan(cau: String): Boolean {
+            if (!TU_CAP_CUU.containsMatchIn(cau)) return false
+            Log.w(TAG, "CHẶN CẤP CỨU: '$cau'")
+            runCatching { AgentCore.stopTTS() }
+            tuDoc(LOI_CAP_CUU)
+            return true
+        }
+
+        fun chanHoiYTeNeuCan(cau: String): Boolean {
+            if (!TU_HOI_Y_TE.containsMatchIn(cau)) return false
+            Log.w(TAG, "CHẶN XIN Ý KIẾN Y TẾ: '$cau'")
+            runCatching { AgentCore.stopTTS() }
+            /* Đọc NGUYÊN VĂN câu C3 trong tài liệu Medinova, không tự soạn. Hãng đã
+               nghĩ sẵn câu này cho đúng tình huống đó. */
+            TraLoi.docNguyenVan("C3")
+            return true
+        }
+
+        fun chanNgoaiPhamViNeuCan(cau: String): Boolean {
+            if (!TU_NGOAI_PHAM_VI.containsMatchIn(cau)) return false
+            Log.w(TAG, "CHẶN NGOÀI PHẠM VI: '$cau'")
+            runCatching { AgentCore.stopTTS() }
+            TraLoi.docCauDuPhong()
+            return true
+        }
+
+        /**
+         * Lưới cuối: câu do MÔ HÌNH soạn mà chạm vào nội dung thuốc thì vứt.
+         *
+         * Mô hình chỉ được phép soạn CÂU DẪN ("Dạ em hiểu rồi ạ") và nói chuyện ngoài
+         * lề. Nó nhắc tới tên hoạt chất, liều lượng, chỉ định — nghĩa là nó đang tự
+         * viết nội dung thuốc, đúng thứ không được phép. Chữ số cũng vứt: số ở đây chỉ
+         * có thể là liều, số ngày, hoặc nhiệt độ bảo quản.
+         */
+        private val TU_NOI_DUNG_THUOC = Regex(
+            "dequalinium|lactobacillus|estriol|acidophilus|candida|" +
+            "miligam|mg\\b|độ c|do c|viên|vien|liều|lieu|đặt|dat am dao|" +
+            "chỉ định|chi dinh|chống chỉ định|chong chi dinh|tác dụng phụ|tac dung phu|" +
+            "bảo quản|bao quan|tủ lạnh|tu lanh|ngày|ngay dieu tri|thai kỳ|thai ky|cho con bú",
+            RegexOption.IGNORE_CASE
+        )
+
+        fun cauCuaMoHinhCoNoiDungThuoc(chu: String): Boolean =
+            chu.any { it.isDigit() } || TU_NOI_DUNG_THUOC.containsMatchIn(chu)
+
+        /* ══════════════════════════════════════════════════════════════
+           LỜI DẶN GỬI MÔ HÌNH
+           ══════════════════════════════════════════════════════════════ */
+
+        /**
+         * ⚠ SỰ THẬT CỐ ĐỊNH ĐẶT Ở ĐÂY, KHÔNG ĐẶT Ở uploadInterfaceInfo. Hãng xác nhận
+         *   kênh đó chỉ mô tả màn hình đang hiện, mô hình không dùng nó để trả lời câu
+         *   hỏi kiến thức.
+         *
+         * Cách xưng hô lấy đúng theo kịch bản Medinova viết sẵn: robot xưng "em",
+         * gọi khách là "Quý khách".
+         */
+        val PERSONA =
+            "Bạn là robot lễ tân tại gian hàng của Medinova Switzerland trong một sự kiện " +
+            "y khoa. Bạn giới thiệu hai sản phẩm: Fluomizin và Gynoflor.\n" +
+
+            "Bạn xưng 'em', gọi người đối diện là 'Quý khách'. Bạn lễ độ, ngắn gọn, " +
+            "mỗi lần trả lời không quá hai câu.\n" +
+
+            "BẠN KHÔNG PHẢI BÁC SĨ VÀ KHÔNG PHẢI DƯỢC SĨ. Bạn không chẩn đoán, không đoán " +
+            "bệnh, không kê đơn, không chọn thuốc thay khách, không nhận xét kết quả xét " +
+            "nghiệm, không bàn về trường hợp cụ thể của ai.\n" +
+
+            "TOÀN BỘ nội dung về thuốc — thành phần, chỉ định, liều dùng, chống chỉ định, " +
+            "tác dụng không mong muốn, bảo quản, quy cách — đều do MÁY đọc nguyên văn từ " +
+            "tài liệu thông tin thuốc của Medinova. Bạn TUYỆT ĐỐI không tự nói những thứ " +
+            "đó, kể cả khi bạn biết. Bạn cũng không diễn đạt lại, không tóm tắt, không " +
+            "thêm ví dụ. Chỉ lệch một chữ về liều lượng là hãng chịu trách nhiệm.\n" +
+
+            "Khách hỏi ngoài phạm vi tài liệu thì mời khách gặp bác sĩ, dược sĩ hoặc nhân " +
+            "sự phụ trách tại gian hàng."
+
+        /**
+         * Luật gửi kèm mỗi lần gọi mô hình.
+         *
+         * ⚠ Luật số 3 — dòng CH_ID — là thứ để app KIỂM BẰNG MÃ, không phải cho đẹp.
+         *   Mô hình trả id không nằm trong danh sách ứng viên, hoặc quên hẳn dòng này,
+         *   thì app vứt cả câu trả lời và đọc câu dự phòng của Medinova.
+         *   Xem TraLoi.docCauTraLoi(). Sai thì sai theo hướng im lặng.
+         */
+        val LUAT_TRA_LOI =
+            "LUẬT BẮT BUỘC:\n" +
+            "1. Bạn CHỈ được chọn trong DANH SÁCH ỨNG VIÊN gửi kèm bên dưới. Danh sách đó " +
+            "là toàn bộ những gì tài liệu có. Không nhớ từ chỗ khác, không suy ra, không " +
+            "gộp hai câu lại.\n" +
+            "2. KHÔNG viết nội dung câu trả lời. Ngay sau câu của bạn, máy sẽ tự đọc " +
+            "nguyên văn câu trả lời lấy từ tài liệu Medinova. Bạn viết nữa là Quý khách " +
+            "nghe hai lần, mà lệch một chữ về liều lượng là hãng chịu trách nhiệm.\n" +
+            "3. DÒNG CUỐI CÙNG của câu trả lời BẮT BUỘC viết đúng dạng:\n" +
+            "   CH_ID: X\n" +
+            "   X là id của ứng viên bạn chọn (ví dụ F4, G16, C1);\n" +
+            "   hoặc KHONG_CO nếu KHÔNG ứng viên nào thật sự trả lời đúng điều Quý khách " +
+            "hỏi — kể cả khi trông có vẻ gần gần. Thà nói chưa có còn hơn trả lời lệch;\n" +
+            "   hoặc TAM_SU nếu Quý khách chỉ chào hỏi, cảm ơn, hoặc nói chuyện ngoài lề " +
+            "hoàn toàn không liên quan tới thuốc.\n" +
+            "4. Câu của bạn chỉ là CÂU DẪN ngắn, tối đa một câu, KHÔNG chứa chữ số, " +
+            "KHÔNG chứa tên hoạt chất, KHÔNG chứa liều lượng. " +
+            "Ví dụ đúng: \"Dạ, em xin phép trả lời Quý khách ạ.\" " +
+            "Ví dụ SAI: \"Dạ, thuốc này đặt một viên mỗi tối ạ.\"\n" +
+            "5. Được phép để trống câu dẫn nếu không có gì cần nói thêm — chỉ viết dòng CH_ID."
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        boiCanh = applicationContext
+
+        // Tầng thấp: đọc thành tiếng. Đây mới là phần app sống bằng.
+        RobotHelper.ketNoi(this)
+
+        // Tầng cao: nghe và gọi mô hình
+        agent = object : AppAgent(this) {
+
+            override fun onCreate() {
+
+                /*
+                 * ═══ BỐN CÔNG TẮC CỦA HÃNG, CẢ BỐN ĐỀU MẶC ĐỊNH SAI VỚI APP NÀY ═══
+                 *
+                 * Đặt ở đây là an toàn: `create$sdk_release` gán `api` rồi mới gọi
+                 * `onCreate`, nên giá trị đặt tại đây nằm luôn trong gói `AppInfo` gửi
+                 * sang AgentService.
+                 *
+                 * 1. isEnableVoiceBar — MẶC ĐỊNH BẬT. Hộp trắng góc phải dưới màn hình
+                 *    robot: phụ đề câu đang đọc kèm nút "Chạm để Ngắt". Nó ĐÈ LÊN giao
+                 *    diện app, mà ở đây nó sẽ đè lên đúng khung hội thoại.
+                 *
+                 * 2. isDisablePlan — bật để TẮT bộ hoạch định của AgentOS. Bắt buộc phải
+                 *    tắt khi app tự gọi `AgentCore.llm()`, không thì hai bên cùng trả lời
+                 *    một câu hỏi và robot nói chồng lên chính nó.
+                 *    ⚠ Đổi lại: từ đây AgentOS KHÔNG còn gọi Action nào nữa. Đường chính
+                 *      là onASRResult → TraLoi.hoi(). App này vì thế KHÔNG đăng ký Action.
+                 *    ⚠ Chốt kiểm sau khi cài: nói vào robot vẫn phải thấy `Khách nói: …`
+                 *      trong logcat. Mất dòng đó nghĩa là tắt hoạch định giết luôn ASR —
+                 *      đã đo ở hai app trước là KHÔNG giết, nhưng vẫn phải kiểm lại.
+                 *
+                 * 3. isMicrophoneMuted — mặc định KHÔNG tắt tiếng, tức robot nghe cả ngày
+                 *    ngay từ lúc mở app. Ở gian hàng đông người đó là nghe lỏm chuyện của
+                 *    khách đứng chờ. Đóng lại từ đầu; app tự mở khi vào màn trò chuyện.
+                 *
+                 * 4. isEnableWakeFree — mặc định BẬT, robot tự bắt lời người đi ngang.
+                 *    Xem chú thích dài ở datMicro().
+                 */
+                isEnableVoiceBar = false
+                isDisablePlan = true
+                isMicrophoneMuted = true
+                isEnableWakeFree = false
+                Log.d(TAG, "Công tắc hãng: voiceBar=$isEnableVoiceBar · disablePlan=$isDisablePlan · " +
+                           "micTat=$isMicrophoneMuted · wakeFree=$isEnableWakeFree")
+
+                /* Persona vẫn đặt dù đã tắt hoạch định: nó là đường lui nếu phải bật
+                   disablePlan=false lại, và không tốn gì. */
+                setPersona(PERSONA)
+                setObjective(
+                    "Việc của bạn là giúp Quý khách tìm đúng câu trả lời CÓ SẴN trong tài " +
+                    "liệu thông tin thuốc của Medinova, và chỉ vậy thôi.\n" + LUAT_TRA_LOI
+                )
+
+                // Hai Action nói chuyện có sẵn của hệ thống. App KHÔNG đăng ký Action
+                // riêng: đã tắt hoạch định thì AgentOS không gọi Action nào nữa.
+                registerAction(Actions.SAY)
+                registerAction(Actions.KNOWLEDGE_QA)
+
+                /*
+                 * ĐÂY LÀ CÁI MIC.
+                 *
+                 * ⚠ Bản 0.2.2 chỉ có MỘT hàm `onTranscribe`, phân biệt hai chiều bằng cờ
+                 *   `isUserSpeaking`. Bản 0.4.7 tách hẳn làm hai hàm.
+                 *
+                 * Trả false để hệ thống XỬ LÝ TIẾP như bình thường — trả true là nuốt
+                 * mất câu nói.
+                 *
+                 * ⚠ Callback này chạy trên LUỒNG PHỤ. Đụng tới WebView phải post về
+                 *   luồng chính — Cau.guiLoiNoi đã lo việc đó.
+                 */
+                setOnTranscribeListener(object : OnTranscribeListener {
+
+                    override fun onASRResult(t: Transcription): Boolean {
+                        val chu = t.text
+                        if (chu.isNullOrBlank()) return false
+
+                        // Nghe được chữ nghĩa là đường dây thật sự thông.
+                        if (!agentSanSang) { agentSanSang = true; Cau.baoAISanSang(true) }
+
+                        Cau.guiLoiNoi("nguoi", chu, t.final)
+
+                        if (t.final) {
+                            Log.d(TAG, "Khách nói: $chu")
+                            tuNoi = ""          // lượt mới, quên câu app tự đọc lần trước
+                            /* ĐƯỜNG CHÍNH của cả cuộc hội thoại nằm ở đây. TraLoi tự lo:
+                               cấp cứu → xin ý kiến y tế → ngoài phạm vi → tra kho →
+                               hỏi mô hình → kiểm id → mới cho robot mở miệng.
+                               Nó tự đẩy sang luồng phụ nên callback này không bị chặn. */
+                            TraLoi.hoi(chu)
+                        }
+                        return false
+                    }
+
+                    override fun onTTSResult(t: Transcription): Boolean {
+                        val chu = t.text
+                        if (chu.isNullOrBlank()) return false
+                        /* Câu do chính app soạn thì đã hiện trên màn hình rồi — xem tuNoi.
+                           ⚠ ĐỪNG xoá tuNoi ở đây khi t.final: robot đọc xong TỪNG CÂU là
+                           bắn một gói final, nên xoá ngay câu đầu thì mấy câu sau lọt lưới
+                           và màn hình lại hiện lặp. tuNoi chỉ xoá khi khách mở miệng lần sau. */
+                        if (tuNoi.isNotEmpty() && tuNoi.contains(chu.trim())) return false
+                        Cau.guiLoiNoi("robot", chu, t.final)
+                        return false
+                    }
+                })
+            }
+
+            /** App này không mở Action nào cho app khác gọi vào. */
+            override fun onExecuteAction(action: Action, params: Bundle?): Boolean = false
+        }
+
+        thamDoAI()
+    }
+}

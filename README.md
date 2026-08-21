@@ -1,0 +1,259 @@
+# Đại sứ Medinova — app robot giao tiếp tại gian hàng
+
+App chạy trên **GreetingBot Nova**, phục vụ sự kiện của khách hàng **Medinova Switzerland**.
+Robot đứng tại gian hàng, chiếu banner khi vắng người, và **trò chuyện với khách** về hai
+sản phẩm **Fluomizin®** và **Gynoflor®** theo đúng tài liệu thông tin thuốc hãng gửi.
+
+| | |
+|---|---|
+| Trạng thái | **Bản demo + APK xong. 61/61 phép thử tra cứu đạt, 17/17 màn hình không lỗi bố cục. CHƯA chạy trên robot thật.** |
+| APK | `apk/su-kien-medinova-v1.0.apk` (4,7 MB) |
+| Package | `vn.roboworld.medinova` — khác ba app Nova đang có, cài chung một máy được |
+| appId OrionStar | `app_814062e488ba410f9f56256fa5c6fb55` |
+| Nội dung | 37 cặp hỏi–đáp: 16 Fluomizin · 17 Gynoflor · 4 câu chung |
+| Nguồn nội dung | Medinova gửi Zalo 21/08/2026 — `10-project/Medinova/tu-lieu/` |
+| Hồ sơ dự án | [`10-project/Medinova/HO-SO.md`](../../10-project/Medinova/HO-SO.md) |
+
+**Xem app trông thế nào mà chưa có robot:** mở `demo/thu-nghiem.html` bằng Chrome —
+có giả lập robot nên hiện được nút micro và đi đúng đường xử lý của `TraLoi.kt`.
+
+---
+
+## Cài lên robot
+
+```powershell
+.\tools\cai-len-robot.ps1                    # cáp USB ở ĐẦU robot
+.\tools\cai-len-robot.ps1 -Ip 192.168.1.50   # qua Wi-Fi
+```
+
+Rồi **mở app từ RobotOS Home** bằng cách bấm biểu tượng. Tuyệt đối không dùng `am start`
+hay nút Run của Android Studio — làm vậy thì `RobotApi` trả `handleApiDisabled`, robot
+**mất giọng nói mà không báo lỗi gì**.
+
+Không cần đẩy media riêng: ba tấm banner và toàn bộ nội dung đã nằm trong APK.
+Không cần quét bản đồ: app này **không dẫn đường**, robot đứng một chỗ.
+
+Tự kiểm sau khi cài — nối cáp rồi gõ:
+
+```powershell
+adb logcat -s MedApp MedTraLoi MedRobot MedWeb
+```
+
+Nói vào robot phải thấy dòng `Khách nói: …`. Mất dòng đó nghĩa là mất micro.
+
+---
+
+## Ba màn hình
+
+### 1. Màn chờ — chiếu banner
+
+Ba tấm banner Medinova, **mỗi tấm 5 giây, vòng lặp liên tục**. Ba chấm dưới đáy cho biết
+đang ở tấm thứ mấy.
+
+**Cả màn hình là một nút.** Không có nút "bấm để bắt đầu" — ở gian hàng, khách chạm thẳng
+vào mặt robot, mà đặt một nút nhỏ thì phần lớn người đi qua không nhận ra là chạm được.
+Chạm vào đâu cũng vào thẳng màn trò chuyện.
+
+> ⚠ Tấm đầu tiên khai `src` **ngay trong thẻ `<img>`**, không để JavaScript gán. Để JS gán
+> thì đo được **1,4 giây màn trắng** mỗi lần app khởi động — trình duyệt chỉ bắt đầu tải
+> ảnh sau khi chạy xong đoạn mã, rồi hiệu ứng mờ dần lại chờ ảnh giải mã. `dung-app.py`
+> có cổng kiểm bắt hai chỗ này lệch nhau.
+
+### 2. Màn trò chuyện — phần chính của app
+
+Cột trái là ảnh đại sứ Medinova cộng banner sản phẩm đang nói tới. Cột phải là khung hội
+thoại, ba tab sản phẩm, năm nút câu hỏi nhanh, ô gõ chữ và nút micro.
+
+**Mic tự mở ngay khi khách chạm vào màn hình** — mục đích của app là nói chuyện, bắt khách
+bấm thêm một nút micro là mất phần lớn người ngại chạm máy lạ. Mic **chỉ** mở ở màn này;
+về màn chờ là đóng, không nghe lỏm gian hàng.
+
+Nút micro **tự ẩn** cho tới khi mô hình đám mây trả lời thật một lần. Nút bấm không phản
+ứng trước mặt khách của hãng dược còn tệ hơn không có nút. Vẫn gõ chữ hỏi được bình thường.
+
+Vắng khách **90 giây** thì tự về màn chờ, xoá sạch hội thoại và ngữ cảnh.
+
+### 3. Câu hỏi thường gặp
+
+Nút ☰ trên thanh đầu mở bảng **cả 37 câu**, chia ba nhóm, ba cột — gần như nằm trọn một màn
+để khách không phải vuốt tìm. Bấm một câu là robot trả lời ngay.
+
+---
+
+## Điều quan trọng nhất: nội dung thuốc chỉ có MỘT nguồn
+
+Đây không phải app tra cứu thông thường. Đây là **nội dung thuốc của một hãng dược**, và
+chính Medinova đã dặn trong mục VI tài liệu:
+
+> *"Giới hạn câu trả lời đúng theo cột 'Câu trả lời robot đọc'; không tự động mở rộng bằng
+> kiến thức ngoài tài liệu."*
+
+App làm đúng thế, và **ép bằng mã** chứ không bằng lời dặn trong prompt:
+
+| Ai | Được làm gì |
+|---|---|
+| Kho hỏi–đáp (sinh từ DOCX của hãng) | Giữ **toàn bộ** 37 câu trả lời. Nguồn duy nhất. |
+| Bộ tra cứu trong app | Chọn ra ứng viên, chấm mức tin cậy |
+| Mô hình ngôn ngữ | **Chỉ** chọn giúp một id, và soạn một câu dẫn ngắn |
+| Kotlin | Kiểm id, lọc câu dẫn, rồi lấy câu trả lời **nguyên văn từ kho** |
+
+Mô hình **không bao giờ nhìn thấy** câu trả lời — prompt chỉ gửi id và *câu hỏi* của ứng
+viên. Nó cũng không được viết ra nội dung thuốc: câu dẫn nào có chữ số, tên hoạt chất, hay
+từ về liều lượng đều bị vứt trước khi robot mở miệng (`cauCuaMoHinhCoNoiDungThuoc`).
+
+Trên màn hình, câu nguyên văn nằm trong khung có **gạch màu bên trái** kèm dòng *"Theo tài
+liệu thông tin thuốc của Medinova"* — để trình dược viên đứng cạnh nhìn một cái là biết đâu
+là chữ của hãng, đâu là câu robot tự nói.
+
+### Ba lớp chặn chạy TRƯỚC cả bộ tra cứu
+
+| Lớp | Bắt gì | Robot nói gì |
+|---|---|---|
+| ① Cấp cứu | ngất, co giật, sốc phản vệ, khó thở… | Mời gọi nhân sự y tế / 115 ngay. Robot đứng ra ngoài. |
+| ② Xin ý kiến y tế cá nhân | *"tôi bị… thì dùng gì"*, *"tôi nên dùng cái nào"*, *"xem giúp kết quả"* | **Nguyên văn câu C3** của Medinova — hãng đã soạn sẵn cho đúng tình huống này |
+| ③ Ngoài phạm vi | giá, mua ở đâu, bảo hiểm, giờ mở cửa, nhà vệ sinh | **Nguyên văn câu dự phòng** của Medinova |
+
+Vì sao chặn bằng mã: ở app Mông Dương đã dặn rõ trong `setObjective` là *"chưa có dữ liệu
+hộ tịch, tuyệt đối đừng đoán"*, đo ngày 11/08/2026 mô hình vẫn tự bịa ra danh sách giấy tờ
+khai sinh. **Prompt không phải một lớp bảo vệ.**
+
+---
+
+## Bộ tra cứu và ngưỡng tin cậy
+
+Chấm điểm bằng IDF: từ càng hiếm trong kho càng nặng điểm. Không dùng danh sách từ dừng
+viết tay — *"bao nhiêu"* trông rất thường nhưng ở kho này lại là dấu hiệu câu hỏi liều
+lượng; IDF tự lo việc đó.
+
+Ba mức, và **chỉ mức "chắc" mới cho robot đọc thẳng**:
+
+| Mức | Điều kiện | Robot làm gì |
+|---|---|---|
+| `chac` | điểm ≥ 5,0 · độ phủ ≥ 0,62 · hơn mục nhì ≥ 1,0 · **không có từ hiếm nào lạc** | Đọc nguyên văn ngay, không gọi mô hình |
+| `chua-chac` | điểm ≥ 3,0 · độ phủ ≥ 0,30 · nhiều nhất một từ lạc | Gửi mô hình chọn giúp trong danh sách ứng viên |
+| `khong-thay` | còn lại | Đọc câu dự phòng của Medinova |
+
+**⚠ Ngưỡng phải TUYỆT ĐỐI, không được lấy theo tỉ lệ với mục cao điểm nhất.** Bài học app
+Mông Dương: cắt bằng `kq[0].diem * 0,42` thì bộ tìm kiếm **không bao giờ nói được "tôi
+không biết"** — hỏi "đăng ký kinh doanh" nó đáp bằng thủ tục cấp phép sản xuất rượu rồi
+đọc to. Ở đây cái giá cao hơn: đọc nhầm liều thuốc.
+
+**Chốt an toàn quan trọng nhất — từ hiếm bị lạc.** Khách nói một từ hiếm mà mục đang xét
+không hề có từ đó thì gần như chắc chắn khách hỏi chuyện khác. Ví dụ thật:
+*"fluomizin có dùng cho nam giới không"* — bỏ dấu xong **"nam" trùng "nấm"** của mục Chỉ
+định, cả câu còn lại cũng trùng, chỉ mỗi "giới" là lạ. Không có chốt này thì robot đọc to
+phần chỉ định cho nấm Candida như thể đó là câu trả lời về nam giới.
+
+Kho cũng có **37 bí danh tên thuốc** cho bộ nhận dạng giọng nói: *"phờ luô mi zin"*,
+*"gi nô lo"*, *"flomizin"*, *"ginoflor"*… Thiếu một biến thể là cả câu hỏi trượt.
+
+### Sửa bộ tra cứu xong PHẢI chạy bộ thử
+
+```powershell
+node tools\thu-tim-kiem.mjs        # 61 câu
+node tools\thu-tim-kiem.mjs -v     # kèm điểm số từng ứng viên
+```
+
+Bộ thử **bóc mã thẳng từ `khung-app.html`**, nên nó luôn thử đúng bản sẽ chạy trên robot.
+Nhóm quan trọng nhất là 10 câu ngoài phạm vi: **không câu nào được lên mức "chac".**
+
+---
+
+## Sửa nội dung
+
+Medinova gửi bản sửa → **không cần build lại APK nếu chỉ đổi chữ**:
+
+```powershell
+# 1. Thay file DOCX mới vào 10-project/Medinova/tu-lieu/ (giữ nguyên tên)
+python dung-du-lieu.py     # DOCX -> du-lieu/noi-dung.json
+python dung-app.py         # + khung-app.html -> demo/ và android assets
+node tools\thu-tim-kiem.mjs
+node tools\soi-man-hinh.mjs
+```
+
+`dung-du-lieu.py` có **cổng chất lượng**: thiếu bảng, lệch số dòng (16/17/4), thiếu câu hỏi
+hoặc câu trả lời, id trùng → **dừng, không sinh file**. Và cảnh báo nếu câu robot đọc còn
+chữ số hoặc ký hiệu `% & /` — tài liệu Medinova quy định phần robot đọc phải viết số bằng
+chữ ("mười miligam", "hai đến tám độ C").
+
+Đổi **giao diện** thì sửa `khung-app.html` rồi chạy `dung-app.py`. Đổi **thứ tự hay thời
+lượng banner** thì sửa `ANH_CHO` và `GIAY_MOI_ANH` ngay đầu khối JavaScript.
+
+Sửa xong build lại APK: `.\tools\build-apk.ps1`
+
+---
+
+## Bốn cái bẫy của Nova — đã tránh sẵn, đừng gỡ ra
+
+1. **Agent SDK phải lấy từ gói offline của hãng** (`android/app/libs/sdk-0.4.7.aar`).
+   Mọi bản trên JitPack ghi cứng sai tên gói dịch vụ nên `AgentCore` im lặng không làm gì —
+   không lỗi, không log. App Mông Dương câm micro suốt hai tuần vì chuyện này.
+2. **`businessInfo` (tham số thứ 5 của `LLMConfig`) phải là `null`, không được là `""`.**
+   Chuỗi rỗng thì máy chủ trả `status=2, result=null` sau ~355 ms, không lỗi không lý do.
+3. **Bốn công tắc của hãng đều mặc định SAI** với app này — `isEnableVoiceBar`,
+   `isDisablePlan`, `isMicrophoneMuted`, `isEnableWakeFree`. Đặt trong `AppAgent.onCreate`.
+4. **Màn Nova là 1920×1080 nhưng ở 560 dpi**, WebView chỉ cho trang khung 548×308 CSS px.
+   Chữa bằng `meta viewport width=1920` + `useWideViewPort`. Bố cục xếp dọc mà không có
+   `min-height` thì nút bị co về 0 và **biến mất không báo lỗi**.
+
+Ngoài ra: **`robotservice.jar` cần Gson nhưng không đóng gói kèm** — thiếu dòng gson trong
+`build.gradle.kts` thì app văng ngay lúc kết nối. Và **khai quyền micro trong Manifest là
+chưa đủ**, phải `requestPermissions()` lúc chạy.
+
+---
+
+## Bố cục thư mục
+
+```
+su-kien-medinova/
+  khung-app.html        Giao diện + bộ tra cứu. SỬA Ở ĐÂY, không sửa demo/index.html
+  du-lieu/noi-dung.json Kho 37 cặp hỏi–đáp — SINH RA, đừng sửa tay
+  anh-man-cho/          Ba banner Medinova + NGUON.md
+  dung-du-lieu.py       DOCX của hãng  -> noi-dung.json     (có cổng chất lượng)
+  dung-app.py           khung + dữ liệu -> demo/ + android assets
+  gia-lap-robot.js      Giả lập robot cho bản thử trên máy tính
+  demo/                 index.html · thu-nghiem.html · anh-soi/  (sinh ra)
+  android/              Mã Kotlin + Gradle
+    app/src/main/java/vn/roboworld/medinova/
+      MainApplication.kt  Agent SDK · ba lớp chặn · persona · luật gửi mô hình
+      TraLoi.kt           Bộ điều phối hội thoại — ĐƯỜNG DUY NHẤT đưa nội dung thuốc ra loa
+      Cau.kt              Cầu nối Web ↔ Android
+      RobotHelper.kt      Bọc RobotApi/SkillApi (chỉ giọng nói, không dẫn đường)
+      MainActivity.kt     WebView
+  tools/
+    build-apk.ps1       Build APK bằng dòng lệnh, tự trỏ JDK 17
+    cai-len-robot.ps1   Cài lên robot · -LayNhatKy để kéo nhật ký về
+    thu-tim-kiem.mjs    61 phép thử tra cứu — CHẠY SAU MỖI LẦN SỬA
+    soi-man-hinh.mjs    Chụp 17 màn hình ở đúng 1920×1080 + tự bắt lỗi bố cục
+  apk/                  APK đã đóng gói
+```
+
+---
+
+## Nhật ký câu hỏi
+
+App ghi mỗi lượt hỏi ra thẻ nhớ để hiệu chỉnh ngưỡng và biết chi phí token:
+
+```powershell
+.\tools\cai-len-robot.ps1 -LayNhatKy
+```
+
+Mỗi dòng: giờ · mức tin cậy · id đã chọn · lỗi · câu khách hỏi · nguyên văn mô hình trả về.
+
+> ⚠ **Riêng tư.** File này ghi lại câu khách hỏi ở một gian hàng thuốc phụ khoa. Lấy về để
+> hiệu chỉnh xong thì **xoá**, đừng để tồn trên máy, và đừng gửi ra ngoài Roboworld khi
+> chưa hỏi anh Trường và Medinova.
+
+---
+
+## Việc còn treo
+
+- [ ] **Chưa chạy trên robot thật.** Phải kiểm: robot có đọc được tên thuốc
+      *"Fluomizin"* / *"Gynoflor"* ra tiếng nghe được không — đây là hai từ tiếng Thụy Sĩ
+      đưa vào bộ đọc tiếng Việt. Nếu đọc méo thì phải viết phiên âm vào cột `doc`.
+- [ ] **Chưa biết ngày và địa điểm sự kiện** — hỏi anh Trường để ghi vào `HO-SO.md`.
+- [ ] **Chưa biết hình thức: thuê ngày hay nằm trong gói nào** — chưa có báo giá.
+- [ ] Thử bộ nhận dạng giọng nói với **37 bí danh tên thuốc** trên máy thật, ở chỗ ồn như
+      gian hàng. Nghe sai kiểu nào thì bổ sung vào `BI_DANH` trong `dung-du-lieu.py`.
+- [ ] Hỏi Medinova: có muốn thêm **màn để lại số điện thoại** như app sự kiện RBW không —
+      hiện app chỉ tư vấn, không thu được gì sau buổi triển lãm.

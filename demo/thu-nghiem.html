@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<!-- width=1920: ép WebView của robot bố cục ở đúng khung 1920px rồi thu nhỏ cho vừa
+     màn hình. Để device-width thì khung chỉ còn 548px, cỡ chữ tính ra 4,5px và bị
+     Chrome nâng lên sàn 8px — chữ tràn hết ra ngoài thẻ.
+     Trình duyệt trên máy tính bỏ qua thẻ này nên bản demo không đổi gì. -->
+<meta name="viewport" content="width=1920">
+<title>[BẢN THỬ] Đại sứ Medinova — Fluomizin &amp; Gynoflor</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════
+   Thang đo: thiết kế cho màn hình NGANG 1920×1080 của robot Nova,
+   tự co giãn khi mở trên cửa sổ trình duyệt máy tính.
+   Cỡ chữ gốc đặt lại bằng JS trong datCoChu() — xem chú thích ở đó.
+
+   ⚠ VỀ MÀU: đây là app CHẠY DƯỚI TÊN KHÁCH HÀNG tại gian hàng của họ, nên dùng
+     bộ màu Medinova (xanh dương Thụy Sĩ + hồng Gynoflor) chứ KHÔNG dùng đỏ
+     Roboworld. Khách đứng trước gian hàng phải thấy robot là một phần của gian
+     hàng Medinova. Cùng lối đã làm ở app Bệnh viện Uông Bí.
+     Màu lấy từ chính ba tấm banner hãng gửi.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root{
+  --xanh:#123FA4; --xanh-dam:#0B2A73; --xanh-tuoi:#2D6BE0; --xanh-nhat:#E8EEFB;
+  --hong:#E01B6A; --hong-nhat:#FCE9F0;      /* Gynoflor */
+  --luc:#1E8A4C;                            /* điểm nhấn "an toàn thai kỳ" trên banner */
+  --nen:#F2F6FC; --the:#fff; --vien:#DCE4F2;
+  --chu:#141C2E; --chu-nhat:#5C6880;
+  --bong:0 .25rem 1.25rem rgba(12,32,80,.10);
+  --bong-cao:0 1rem 3rem rgba(12,32,80,.24);
+}
+html{font-size:16px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:"Segoe UI","Be Vietnam Pro",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  background:var(--nen);color:var(--chu);
+  width:100vw;height:100vh;overflow:hidden;font-size:1rem;line-height:1.45;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+::-webkit-scrollbar{width:.75rem}
+::-webkit-scrollbar-thumb{background:#C3CEE3;border-radius:1rem}
+::-webkit-scrollbar-track{background:transparent}
+
+.man-hinh{position:absolute;inset:0;display:none;flex-direction:column}
+.man-hinh.hien{display:flex}
+
+/* ═══════════ 1. MÀN CHỜ — trình chiếu ảnh ═══════════
+   Ba tấm banner hãng gửi, mỗi tấm 5 giây, nối vòng. Hai thẻ <img> chồng nhau
+   thay phiên: tấm đang chiếu mang lớp .tren, tấm kia âm thầm nạp ảnh kế —
+   đổi ảnh không chớp trắng.
+   Nền TRẮNG chứ không đen: cả ba banner đều nền trắng, để nền đen thì lúc
+   chuyển ảnh chớp một cái rất chói ở gian hàng sáng đèn. */
+#mh-cho{background:#fff;overflow:hidden}
+.anh-cho{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;
+  opacity:0;transition:opacity .55s ease;pointer-events:none}
+.anh-cho.tren{opacity:1}
+/* Vệt trắng mờ dưới đáy để chữ mời chạm nổi lên khỏi nền ảnh sáng */
+.cho-mo{position:absolute;left:0;right:0;bottom:0;height:26%;z-index:1;pointer-events:none;
+  background:linear-gradient(to top,rgba(18,63,164,.55),rgba(18,63,164,0))}
+.cho-duoi{position:absolute;left:0;right:0;bottom:2.2rem;text-align:center;z-index:2}
+.cho-moi{display:inline-block;padding:1rem 3rem;border-radius:3rem;color:#fff;
+  background:rgba(11,42,115,.86);border:.14rem solid rgba(255,255,255,.6);
+  font-size:1.65rem;font-weight:700;animation:tho 2.4s ease-in-out infinite;
+  box-shadow:0 .5rem 2rem rgba(11,42,115,.4)}
+@keyframes tho{0%,100%{opacity:.62;transform:translateY(0)}50%{opacity:1;transform:translateY(-.4rem)}}
+/* Chấm tròn cho biết đang ở tấm thứ mấy — người đứng xem biết còn mấy tấm nữa */
+.cho-cham{position:absolute;left:50%;transform:translateX(-50%);bottom:.9rem;z-index:2;
+  display:flex;gap:.5rem}
+.cho-cham i{width:.55rem;height:.55rem;border-radius:50%;background:rgba(255,255,255,.45);
+  display:block;transition:background .3s}
+.cho-cham i.tren{background:#fff}
+
+/* ═══════════ 2. MÀN TRÒ CHUYỆN ═══════════ */
+#mh-chat{background:var(--nen)}
+.dau{
+  height:5.5rem;flex:none;display:flex;align-items:center;gap:1.1rem;
+  padding:0 1.9rem;background:linear-gradient(100deg,var(--xanh-dam),var(--xanh-tuoi));
+  color:#fff;box-shadow:var(--bong);z-index:5;
+}
+/* Dấu ✛ của medinova dựng bằng CSS, không nhúng ảnh logo: logo hãng là tài sản của
+   Medinova, mình chỉ mượn hình dáng chứ không đặt file logo vào APK. */
+.dau-sao{font-size:2.1rem;line-height:1;font-weight:700;letter-spacing:-.1rem}
+.dau .ten{flex:1;min-width:0}
+.dau .ten b{display:block;font-size:1.55rem;font-weight:700;letter-spacing:.02rem}
+.dau .ten span{display:block;font-size:.95rem;opacity:.85;margin-top:.1rem}
+.nut-dau{
+  display:flex;align-items:center;gap:.5rem;padding:.65rem 1.2rem;border-radius:2rem;
+  background:rgba(255,255,255,.16);font-size:1.05rem;font-weight:600;transition:background .15s;
+}
+.nut-dau:hover{background:rgba(255,255,255,.3)}
+
+.than{flex:1;min-height:0;display:flex}
+
+/* ── Cột trái: ảnh đại sứ + banner sản phẩm đang nói tới ── */
+.trai{width:30%;flex:none;background:#fff;border-right:.1rem solid var(--vien);
+  display:flex;flex-direction:column;position:relative}
+/* object-position 22%: nhân vật đại sứ nằm lệch trái trong tấm banner gốc 16:9,
+   cắt giữa là mất đầu. 22% giữ trọn khuôn mặt và bàn tay vẫy. */
+.trai .dai-su{flex:1;min-height:0;width:100%;object-fit:cover;object-position:22% center}
+.trai .bang{position:absolute;left:0;right:0;bottom:0;padding:1rem 1.1rem 1.4rem;
+  background:linear-gradient(to top,rgba(255,255,255,.97) 62%,rgba(255,255,255,0))}
+.the-sp{border-radius:1rem;overflow:hidden;box-shadow:var(--bong);display:none;
+  border:.12rem solid var(--vien)}
+.the-sp.hien{display:block}
+.the-sp img{display:block;width:100%;height:auto}
+.trang-thai-mic{display:flex;align-items:center;gap:.6rem;font-size:1.05rem;
+  font-weight:700;color:var(--chu-nhat);margin-top:.7rem;min-height:1.6rem}
+.trang-thai-mic i{width:.85rem;height:.85rem;border-radius:50%;background:#C3CEE3;flex:none}
+.trang-thai-mic.nghe{color:var(--hong)}
+.trang-thai-mic.nghe i{background:var(--hong);animation:nhay 1s ease-in-out infinite}
+.trang-thai-mic.doc{color:var(--xanh)}
+.trang-thai-mic.doc i{background:var(--xanh);animation:nhay 1s ease-in-out infinite}
+@keyframes nhay{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.45}}
+
+/* ── Cột phải: hội thoại ── */
+.phai{flex:1;min-width:0;display:flex;flex-direction:column;padding:1.2rem 1.6rem 1.2rem 1.4rem;gap:.85rem}
+.chat-ds{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.8rem;
+  padding-right:.6rem}
+.bong-chat{max-width:86%;padding:1rem 1.35rem;border-radius:1.2rem;font-size:1.35rem;
+  line-height:1.45;box-shadow:var(--bong);white-space:pre-wrap}
+.bong-chat.nguoi{align-self:flex-end;background:var(--xanh);color:#fff;border-bottom-right-radius:.35rem}
+.bong-chat.robot{align-self:flex-start;background:#fff;color:var(--chu);
+  border:.1rem solid var(--vien);border-bottom-left-radius:.35rem}
+/* Câu robot đọc nguyên văn từ tài liệu Medinova — gạch màu bên trái để người của
+   hãng đứng cạnh nhận ra ngay đâu là chữ của họ, đâu là câu dẫn robot tự nói. */
+.bong-chat.robot.nguyen-van{border-left:.35rem solid var(--xanh)}
+.bong-chat.robot.gynoflor{border-left-color:var(--hong)}
+.bong-chat .nguon{display:block;margin-top:.5rem;font-size:.9rem;color:var(--chu-nhat);
+  font-weight:600;letter-spacing:.02rem}
+.chat-trang-thai{font-size:1.05rem;color:var(--chu-nhat);flex:none;min-height:1.5rem}
+
+/* ── Tab sản phẩm + nút gợi ý ── */
+.tab-sp{display:flex;gap:.6rem;flex:none}
+.tab-sp button{flex:1;padding:.7rem .6rem;border-radius:.9rem;background:#fff;
+  border:.14rem solid var(--vien);font-size:1.1rem;font-weight:700;color:var(--chu-nhat);
+  transition:.15s}
+.tab-sp button.chon{background:var(--xanh);border-color:var(--xanh);color:#fff}
+.tab-sp button.chon.gynoflor{background:var(--hong);border-color:var(--hong)}
+.chips{display:flex;gap:.55rem;flex:none;flex-wrap:wrap}
+.chips button{padding:.6rem 1.1rem;border-radius:2rem;background:#fff;
+  border:.12rem solid var(--vien);font-size:1.02rem;color:var(--chu);transition:.15s;
+  text-align:left;max-width:100%}
+.chips button:hover{border-color:var(--xanh);color:var(--xanh)}
+
+.chat-go{display:flex;gap:.7rem;flex:none;align-items:center}
+.chat-go input{flex:1;min-width:0;border:.14rem solid var(--vien);outline:0;border-radius:3rem;
+  padding:1rem 1.5rem;font:inherit;font-size:1.25rem;background:#fff;color:var(--chu)}
+.chat-go input:focus{border-color:var(--xanh)}
+.chat-go input::placeholder{color:#93A0B8}
+.nut-gui{padding:1rem 1.6rem;border-radius:3rem;background:var(--xanh);color:#fff;
+  font-size:1.15rem;font-weight:700;flex:none}
+.nut-mic{
+  width:4.2rem;height:4.2rem;border-radius:50%;flex:none;display:none;place-items:center;
+  background:linear-gradient(150deg,var(--xanh-tuoi),var(--xanh));color:#fff;font-size:1.9rem;
+  box-shadow:0 .3rem .9rem rgba(18,63,164,.4);transition:transform .12s;user-select:none;
+}
+.nut-mic.co{display:grid}
+.nut-mic:active{transform:scale(.93)}
+.nut-mic.dang-nghe{background:linear-gradient(150deg,#F2557F,var(--hong));
+  animation:tho-mic 1s ease-in-out infinite}
+@keyframes tho-mic{0%,100%{box-shadow:0 0 0 0 rgba(224,27,106,.55)}50%{box-shadow:0 0 0 1.1rem rgba(224,27,106,0)}}
+
+/* ═══════════ 3. Lớp phủ: toàn bộ câu hỏi ═══════════ */
+.lop-phu{position:absolute;inset:0;background:rgba(8,22,55,.72);z-index:30;
+  display:none;align-items:center;justify-content:center;padding:2.5rem}
+.lop-phu.hien{display:flex}
+.hop-ds{background:var(--the);border-radius:1.5rem;padding:1.25rem 1.5rem;width:100%;
+  max-width:110rem;max-height:100%;box-shadow:var(--bong-cao);display:flex;flex-direction:column;gap:.8rem}
+.hop-ds .hop-dau{display:flex;align-items:center;gap:1rem;flex:none}
+.hop-ds .hop-dau b{flex:1;font-size:1.7rem}
+.hop-ds .hop-dau button{padding:.6rem 1.3rem;border-radius:2rem;background:var(--nen);
+  border:.12rem solid var(--vien);font-size:1.05rem;font-weight:700}
+/* ⚠ min-height:0 KHÔNG PHẢI thừa. Đây là con flex trong cột dọc: thiếu dòng này
+   nó từ chối co nhỏ hơn nội dung, hộp phình quá 1080px và chín câu cuối nằm hẳn
+   ngoài màn hình — cuộn cũng không tới, vì thứ tràn là cả cái hộp chứ không phải
+   ruột nó. Bộ soi tools/soi-man-hinh.mjs bắt được đúng lỗi này. */
+.ds-cuon{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.8rem;
+  padding-right:.6rem}
+.ds-nhom h4{font-size:1.15rem;color:var(--xanh);margin-bottom:.4rem;letter-spacing:.04rem}
+.ds-nhom.gynoflor h4{color:var(--hong)}
+/* Ba cột chứ không hai: màn 1920 rộng thừa sức, mà ba cột thì cả 37 câu gần như
+   nằm trọn trong một màn — khách ở gian hàng không ai vuốt tìm câu hỏi. */
+.ds-luoi{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.ds-luoi button{text-align:left;padding:.6rem 1rem;border-radius:.8rem;background:var(--nen);
+  border:.12rem solid var(--vien);font-size:1.02rem;line-height:1.3;transition:.15s}
+.ds-luoi button:hover{border-color:var(--xanh);background:var(--xanh-nhat)}
+
+/* ═══════════ Cảnh báo ═══════════ */
+.canh-bao{position:absolute;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:40;
+  background:var(--xanh-dam);color:#fff;padding:.85rem 1.6rem;border-radius:2rem;
+  font-size:1.05rem;box-shadow:var(--bong-cao);display:none;max-width:62rem;text-align:center}
+.canh-bao.hien{display:block}
+</style>
+</head>
+<body>
+
+<!-- ══════════ 1. MÀN CHỜ ══════════
+     App mở lên vào đây và tự quay về đây khi vắng người.
+     CẢ MÀN HÌNH LÀ MỘT NÚT — không có nút "bấm để bắt đầu" nào cả. Ở gian hàng
+     khách chạm thẳng vào mặt robot, đặt một nút nhỏ là phần lớn người đi qua
+     không nhận ra chạm được. -->
+<div class="man-hinh hien" id="mh-cho" onclick="moChat()">
+  <!-- ⚠ Tấm ĐẦU TIÊN phải khai src NGAY TRONG HTML, và phải mang sẵn lớp .tren.
+       Để JS gán src lúc khởi động thì trình duyệt chỉ bắt đầu tải ảnh sau khi chạy
+       xong cả đoạn mã, rồi hiệu ứng mờ dần lại chờ ảnh giải mã xong mới chạy — đo
+       được trên Chromium là 1,4 GIÂY MÀN TRẮNG. Trên robot ở gian hàng, một giây
+       rưỡi trắng trơn mỗi lần app khởi động là thứ ai cũng nhìn thấy.
+       Khai sẵn trong HTML thì trình duyệt tải ảnh ngay lúc đọc thẻ, và vì .tren có
+       từ đầu nên không có hiệu ứng chuyển nào để phải chờ — ảnh hiện ở khung hình
+       đầu tiên.
+       ⚠ Tên file ở đây phải trùng ANH_CHO[0] bên dưới. dung-app.py có cổng kiểm,
+       lệch là nó dừng, không sinh file. -->
+  <img class="anh-cho tren" id="anh-a" src="anh/01-xin-chao-dai-su-medinova.jpg" alt="">
+  <img class="anh-cho" id="anh-b" alt="">
+  <div class="cho-mo"></div>
+  <div class="cho-duoi"><span class="cho-moi">Chạm vào màn hình để trò chuyện cùng em</span></div>
+  <div class="cho-cham" id="cho-cham"></div>
+</div>
+
+<!-- ══════════ 2. MÀN TRÒ CHUYỆN ══════════ -->
+<div class="man-hinh" id="mh-chat">
+  <div class="dau">
+    <span class="dau-sao">✛</span>
+    <div class="ten"><b id="dau-ten">medinova</b><span id="dau-phu"></span></div>
+    <button class="nut-dau" onclick="moDanhSach()">☰ <span>Câu hỏi thường gặp</span></button>
+    <button class="nut-dau" onclick="doiCoLon()">🔠 <span id="nhan-co-chu">Chữ to hơn</span></button>
+    <button class="nut-dau" onclick="ketThuc()">✕ Kết thúc</button>
+  </div>
+
+  <div class="than">
+    <div class="trai">
+      <img class="dai-su" id="anh-dai-su" alt="Đại sứ Medinova">
+      <div class="bang">
+        <div class="the-sp" id="the-sp"><img id="the-sp-anh" alt=""></div>
+        <div class="trang-thai-mic" id="tt-mic"><i></i><span id="tt-mic-chu">Gõ câu hỏi hoặc bấm nút micro</span></div>
+      </div>
+    </div>
+
+    <div class="phai">
+      <div class="chat-ds" id="chat-ds"></div>
+      <div class="chat-trang-thai" id="chat-trang-thai"></div>
+      <div class="tab-sp" id="tab-sp"></div>
+      <div class="chips" id="chips"></div>
+      <div class="chat-go">
+        <input id="chat-nhap" type="text" autocomplete="off"
+               placeholder="Gõ câu hỏi rồi bấm Enter…" onkeydown="if(event.key==='Enter')guiChat()">
+        <button class="nut-mic" id="nut-mic" title="Nói">🎙️</button>
+        <button class="nut-gui" onclick="guiChat()">Gửi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 3. TOÀN BỘ CÂU HỎI ══════════ -->
+<div class="lop-phu" id="phu-ds" onclick="if(event.target===this)dongDanhSach()">
+  <div class="hop-ds">
+    <div class="hop-dau">
+      <b>Câu hỏi thường gặp</b>
+      <span id="ds-dem" style="color:var(--chu-nhat);font-size:1.05rem"></span>
+      <button onclick="dongDanhSach()">✕ Đóng</button>
+    </div>
+    <div class="ds-cuon" id="ds-cuon"></div>
+  </div>
+</div>
+
+<div class="canh-bao" id="canh-bao"></div>
+
+<script>window.DU_LIEU={
+ "su_kien": "Sự kiện Medinova",
+ "khach_hang": "Medinova Switzerland",
+ "gioi_thieu_robot": "Đại sứ Medinova",
+ "cap_nhat": "21/08/2026",
+ "nguon": "Hướng dẫn nội dung giao tiếp robot lễ tân Gynoflor và Fluomizin — Medinova gửi 21/08/2026",
+ "loi_chao": "Xin chào Quý khách. Em là robot lễ tân tại khu vực Medinova. Em có thể giới thiệu nhanh về Fluomizin và Gynoflor, hoặc trả lời các câu hỏi về thành phần, chỉ định, cách dùng, bảo quản và các lưu ý theo tài liệu thông tin thuốc. Quý khách muốn tìm hiểu sản phẩm nào trước ạ?",
+ "loi_ket": "Cảm ơn Quý khách đã quan tâm. Nếu cần trao đổi sâu hơn về lựa chọn điều trị hoặc tình huống lâm sàng cụ thể, xin Quý khách gặp bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng để được hỗ trợ.",
+ "du_phong": "Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi thêm với bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng.",
+ "gioi_thieu": [
+  {
+   "sp": "fluomizin",
+   "ten": "Fluomizin®",
+   "doc": "Fluomizin là viên nén đặt âm đạo chứa dequalinium chloride mười miligam. Thuốc được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm. Liều khuyến cáo là một viên đặt âm đạo mỗi tối trước khi đi ngủ trong sáu ngày."
+  },
+  {
+   "sp": "gynoflor",
+   "ten": "Gynoflor®",
+   "doc": "Gynoflor là viên nén đặt âm đạo chứa một trăm triệu Lactobacillus acidophilus sống và không phẩy không ba miligam estriol. Thuốc được chỉ định phục hồi Lactobacillus sau điều trị chống nhiễm khuẩn, điều trị viêm teo âm đạo do thiếu estrogen và một số trường hợp tiết dịch hoặc nhiễm khuẩn âm đạo nhẹ đến trung bình."
+  }
+ ],
+ "bi_danh": {
+  "fluomizin": [
+   "fluomizin",
+   "fluomizine",
+   "fluomizin",
+   "fluo mizin",
+   "flo mizin",
+   "flu mizin",
+   "phờ luô mi zin",
+   "phlu o mi zin",
+   "flu o mi zin",
+   "fluomi zin",
+   "fluomizinne",
+   "phlomizin",
+   "flomizin",
+   "flumizin",
+   "phlumizin",
+   "fluomixin",
+   "fluomidin",
+   "luomizin",
+   "lu mi zin",
+   "phu lu mi zin"
+  ],
+  "gynoflor": [
+   "gynoflor",
+   "gyno flor",
+   "gynoflo",
+   "ginoflor",
+   "gi no flo",
+   "gi nô lo",
+   "dinoflor",
+   "zinoflor",
+   "ginophlo",
+   "ghi nô pho lo",
+   "gynophlor",
+   "ginofor",
+   "gynofor",
+   "kinoflor",
+   "ji no flo",
+   "gynoflour",
+   "gynoplor"
+  ]
+ },
+ "goi_y": {
+  "fluomizin": [
+   "F1",
+   "F4",
+   "F5",
+   "F9",
+   "F15"
+  ],
+  "gynoflor": [
+   "G1",
+   "G7",
+   "G11",
+   "G16",
+   "G4"
+  ],
+  "chung": [
+   "C1",
+   "C2"
+  ]
+ },
+ "hoi_dap": [
+  {
+   "id": "F1",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin là thuốc gì?",
+   "khac": [
+    "Fluomizin dùng để làm gì?",
+    "Fluomizin là viên gì?",
+    "Fluomizin có hoạt chất gì?"
+   ],
+   "doc": "Fluomizin là viên nén đặt âm đạo chứa dequalinium chloride mười miligam. Thuốc được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm."
+  },
+  {
+   "id": "F2",
+   "sp": "fluomizin",
+   "hoi": "Thành phần Fluomizin là gì?",
+   "khac": [
+    "Mỗi viên Fluomizin có bao nhiêu hoạt chất?",
+    "Hoạt chất của Fluomizin là gì?",
+    "Fluomizin chứa dequalinium chloride bao nhiêu?"
+   ],
+   "doc": "Mỗi viên Fluomizin chứa mười miligam dequalinium chloride."
+  },
+  {
+   "id": "F3",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin được chỉ định khi nào?",
+   "khac": [
+    "Fluomizin điều trị trường hợp nào?",
+    "Fluomizin dùng cho viêm âm đạo nào?",
+    "Fluomizin có dùng cho nấm Candida không?"
+   ],
+   "doc": "Fluomizin được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm, ví dụ viêm âm đạo do vi khuẩn và bệnh nấm Candida."
+  },
+  {
+   "id": "F4",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin dùng liều thế nào?",
+   "khac": [
+    "Fluomizin đặt mấy viên?",
+    "Fluomizin dùng trong bao lâu?",
+    "Cách dùng Fluomizin ra sao?",
+    "Một đợt Fluomizin là mấy ngày?"
+   ],
+   "doc": "Đặt một viên Fluomizin sâu vào âm đạo mỗi buổi tối trước khi đi ngủ, liên tục trong sáu ngày."
+  },
+  {
+   "id": "F5",
+   "sp": "fluomizin",
+   "hoi": "Bao lâu thì triệu chứng giảm?",
+   "khac": [
+    "Fluomizin bao lâu có tác dụng?",
+    "Khi nào giảm tiết dịch?",
+    "Khi nào giảm viêm?",
+    "Dùng Fluomizin mấy ngày thì đỡ?"
+   ],
+   "doc": "Các dấu hiệu viêm và tiết dịch thường giảm trong vòng hai mươi bốn đến bảy mươi hai giờ. Dù triệu chứng đã giảm, nên tiếp tục đủ sáu ngày theo hướng dẫn."
+  },
+  {
+   "id": "F6",
+   "sp": "fluomizin",
+   "hoi": "Có cần dùng đủ sáu ngày không?",
+   "khac": [
+    "Đỡ rồi có ngưng Fluomizin được không?",
+    "Dùng ít hơn sáu ngày được không?",
+    "Hết triệu chứng có cần đặt tiếp không?"
+   ],
+   "doc": "Nên điều trị liên tục đủ sáu ngày, kể cả khi đã hết khó chịu. Thời gian điều trị dưới sáu ngày có liên quan đến tăng nguy cơ tái phát."
+  },
+  {
+   "id": "F7",
+   "sp": "fluomizin",
+   "hoi": "Đang có kinh có dùng Fluomizin không?",
+   "khac": [
+    "Có đặt Fluomizin khi hành kinh không?",
+    "Kinh nguyệt thì xử lý Fluomizin thế nào?",
+    "Đến kỳ kinh có ngưng thuốc không?"
+   ],
+   "doc": "Nên ngừng điều trị khi đang có kinh nguyệt và sau đó tiếp tục trở lại."
+  },
+  {
+   "id": "F8",
+   "sp": "fluomizin",
+   "hoi": "Âm đạo khô, viên thuốc không tan thì sao?",
+   "khac": [
+    "Fluomizin không tan hết có sao không?",
+    "Viên bị đẩy ra nguyên viên thì làm gì?",
+    "Có thể làm ướt Fluomizin trước khi đặt không?"
+   ],
+   "doc": "Nếu âm đạo rất khô, viên thuốc có thể không tan hết và bị đẩy ra. Có thể làm ướt viên thuốc bằng một ít nước trước khi đặt vào âm đạo."
+  },
+  {
+   "id": "F9",
+   "sp": "fluomizin",
+   "hoi": "Phụ nữ có thai có dùng Fluomizin được không?",
+   "khac": [
+    "Mang thai có đặt Fluomizin được không?",
+    "Fluomizin có dùng trong thai kỳ không?",
+    "Ba tháng đầu có dùng Fluomizin không?"
+   ],
+   "doc": "Fluomizin chỉ nên dùng trong thời kỳ mang thai nếu cần thiết trên lâm sàng. Đặc biệt trong ba tháng đầu, cần đánh giá cẩn thận lợi ích và nguy cơ."
+  },
+  {
+   "id": "F10",
+   "sp": "fluomizin",
+   "hoi": "Cho con bú có dùng Fluomizin được không?",
+   "khac": [
+    "Đang cho bé bú có đặt Fluomizin không?",
+    "Fluomizin có dùng khi cho con bú không?",
+    "Sau sinh cho con bú có dùng Fluomizin được không?"
+   ],
+   "doc": "Theo tài liệu thông tin thuốc, Fluomizin có thể dùng trong khi cho con bú."
+  },
+  {
+   "id": "F11",
+   "sp": "fluomizin",
+   "hoi": "Ai không nên dùng Fluomizin?",
+   "khac": [
+    "Fluomizin chống chỉ định khi nào?",
+    "Trường hợp nào không dùng Fluomizin?",
+    "Người chưa có kinh có dùng Fluomizin không?"
+   ],
+   "doc": "Không dùng Fluomizin nếu quá mẫn với thành phần thuốc, có quá trình loét ở biểu mô âm đạo hoặc phần âm đạo của cổ tử cung, hoặc ở người chưa có kinh nguyệt lần đầu."
+  },
+  {
+   "id": "F12",
+   "sp": "fluomizin",
+   "hoi": "Có cần tránh sản phẩm vệ sinh khi dùng Fluomizin không?",
+   "khac": [
+    "Có được thụt rửa khi dùng Fluomizin không?",
+    "Có dùng xà phòng trong âm đạo cùng Fluomizin không?",
+    "Có dùng thuốc diệt tinh trùng cùng Fluomizin không?"
+   ],
+   "doc": "Không khuyến cáo dùng đồng thời trong âm đạo các chất xà phòng, chất diệt tinh trùng hoặc dung dịch thụt rửa, vì có thể làm giảm hoạt tính kháng khuẩn của dequalinium chloride."
+  },
+  {
+   "id": "F13",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin có ảnh hưởng bao cao su không?",
+   "khac": [
+    "Dùng Fluomizin có dùng bao cao su latex được không?",
+    "Fluomizin có làm hỏng bao cao su không?",
+    "Có lưu ý gì với bao cao su khi dùng Fluomizin?"
+   ],
+   "doc": "Fluomizin không ảnh hưởng đến chức năng của bao cao su latex. Với bao cao su không chứa latex hoặc màng ngăn, nên tránh dùng đồng thời trong ít nhất mười hai giờ sau khi đặt thuốc."
+  },
+  {
+   "id": "F14",
+   "sp": "fluomizin",
+   "hoi": "Tác dụng không mong muốn thường gặp là gì?",
+   "khac": [
+    "Fluomizin có gây ngứa không?",
+    "Fluomizin có gây nóng rát không?",
+    "Dùng Fluomizin có thể gặp phản ứng gì?"
+   ],
+   "doc": "Các phản ứng thường gặp gồm tiết dịch âm đạo, ngứa âm hộ âm đạo và cảm giác nóng rát âm hộ âm đạo. Nếu có sốt, cần ngừng điều trị và thông báo cho bác sĩ."
+  },
+  {
+   "id": "F15",
+   "sp": "fluomizin",
+   "hoi": "Bảo quản và quy cách Fluomizin thế nào?",
+   "khac": [
+    "Fluomizin bảo quản bao nhiêu độ?",
+    "Một hộp Fluomizin có mấy viên?",
+    "Fluomizin có cần để tủ lạnh không?"
+   ],
+   "doc": "Fluomizin không bảo quản trên ba mươi độ C. Mỗi hộp có một vỉ gồm sáu viên nén đặt âm đạo."
+  },
+  {
+   "id": "F16",
+   "sp": "fluomizin",
+   "hoi": "Nếu triệu chứng không hết hoặc tái phát thì sao?",
+   "khac": [
+    "Dùng Fluomizin không đỡ thì làm gì?",
+    "Hết đợt rồi tái phát thì sao?",
+    "Có tự dùng lại Fluomizin được không?"
+   ],
+   "doc": "Nếu triệu chứng vẫn dai dẳng hoặc tái phát sau khi kết thúc điều trị, bệnh nhân nên tham khảo ý kiến bác sĩ."
+  },
+  {
+   "id": "G1",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor là thuốc gì?",
+   "khac": [
+    "Gynoflor dùng để làm gì?",
+    "Gynoflor là viên gì?",
+    "Gynoflor có thành phần gì?"
+   ],
+   "doc": "Gynoflor là viên nén đặt âm đạo chứa Lactobacillus acidophilus sống và estriol liều thấp. Thuốc có các chỉ định phục hồi Lactobacillus, điều trị viêm teo âm đạo do thiếu estrogen và một số trường hợp bệnh âm đạo nhẹ đến trung bình."
+  },
+  {
+   "id": "G2",
+   "sp": "gynoflor",
+   "hoi": "Thành phần Gynoflor là gì?",
+   "khac": [
+    "Mỗi viên Gynoflor có gì?",
+    "Gynoflor có bao nhiêu Lactobacillus?",
+    "Gynoflor chứa estriol bao nhiêu?"
+   ],
+   "doc": "Mỗi viên Gynoflor chứa một trăm triệu Lactobacillus acidophilus sống và không phẩy không ba miligam estriol."
+  },
+  {
+   "id": "G3",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có chỉ định gì?",
+   "khac": [
+    "Gynoflor điều trị trường hợp nào?",
+    "Khi nào dùng Gynoflor?",
+    "Gynoflor dùng cho viêm teo âm đạo không?"
+   ],
+   "doc": "Gynoflor được chỉ định phục hồi Lactobacillus sau điều trị chống nhiễm khuẩn, điều trị viêm teo âm đạo do thiếu estrogen, và một số trường hợp tiết dịch hoặc bệnh âm đạo do vi khuẩn hay nấm Candida từ nhẹ đến trung bình."
+  },
+  {
+   "id": "G4",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có dùng sau thuốc chống nhiễm khuẩn không?",
+   "khac": [
+    "Sau điều trị viêm âm đạo có dùng Gynoflor được không?",
+    "Gynoflor có phục hồi Lactobacillus không?",
+    "Sau kháng khuẩn dùng Gynoflor để làm gì?"
+   ],
+   "doc": "Có. Một chỉ định của Gynoflor là phục hồi vi khuẩn Lactobacillus sau khi điều trị tại chỗ hoặc toàn thân bằng thuốc chống nhiễm khuẩn hoặc hóa liệu pháp."
+  },
+  {
+   "id": "G5",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có dùng cho trường hợp nhẹ đến trung bình không?",
+   "khac": [
+    "Nhiễm khuẩn âm đạo nhẹ có dùng Gynoflor không?",
+    "Candida nhẹ có dùng Gynoflor không?",
+    "Khi chưa nhất thiết dùng thuốc kháng khuẩn thì sao?"
+   ],
+   "doc": "Theo tài liệu, Gynoflor có thể được chỉ định cho tiết dịch âm đạo không rõ nguyên nhân hoặc bệnh âm đạo do vi khuẩn và nấm Candida từ nhẹ đến trung bình, trong trường hợp không nhất thiết phải dùng liệu pháp kháng khuẩn."
+  },
+  {
+   "id": "G6",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có dùng dự phòng tái phát không?",
+   "khac": [
+    "Gynoflor có giúp dự phòng nhiễm khuẩn âm đạo tái phát không?",
+    "Có chỉ định dự phòng với Gynoflor không?",
+    "Gynoflor dùng để phòng tái phát được không?"
+   ],
+   "doc": "Tài liệu thông tin thuốc nêu một chỉ định thêm có thể áp dụng là điều trị dự phòng các nhiễm khuẩn âm đạo tái phát."
+  },
+  {
+   "id": "G7",
+   "sp": "gynoflor",
+   "hoi": "Liều phục hồi Lactobacillus dùng thế nào?",
+   "khac": [
+    "Gynoflor đặt mấy viên mỗi ngày?",
+    "Gynoflor dùng bao lâu để phục hồi?",
+    "Liều Gynoflor cho trường hợp nhẹ đến trung bình là gì?"
+   ],
+   "doc": "Đối với phục hồi Lactobacillus, tiết dịch không rõ nguyên nhân hoặc nhiễm khuẩn âm đạo nhẹ đến trung bình, dùng một đến hai viên đặt âm đạo mỗi ngày trong sáu đến mười hai ngày."
+  },
+  {
+   "id": "G8",
+   "sp": "gynoflor",
+   "hoi": "Liều Gynoflor cho viêm teo âm đạo thế nào?",
+   "khac": [
+    "Viêm teo âm đạo dùng Gynoflor bao lâu?",
+    "Gynoflor có liều duy trì không?",
+    "Sau đợt đầu Gynoflor duy trì thế nào?"
+   ],
+   "doc": "Trong viêm teo âm đạo, dùng một viên mỗi ngày trong sáu đến mười hai ngày. Sau đó dùng duy trì một viên, một đến hai ngày mỗi tuần."
+  },
+  {
+   "id": "G9",
+   "sp": "gynoflor",
+   "hoi": "Đang có kinh có dùng Gynoflor không?",
+   "khac": [
+    "Có đặt Gynoflor khi hành kinh không?",
+    "Kinh nguyệt thì xử lý Gynoflor thế nào?",
+    "Đến kỳ kinh có ngưng Gynoflor không?"
+   ],
+   "doc": "Nên ngừng điều trị khi đang có kinh nguyệt và sau đó tiếp tục trở lại."
+  },
+  {
+   "id": "G10",
+   "sp": "gynoflor",
+   "hoi": "Âm đạo rất khô, viên Gynoflor không tan thì sao?",
+   "khac": [
+    "Gynoflor không tan hết có sao không?",
+    "Viên Gynoflor bị đẩy ra thì làm gì?",
+    "Có làm ướt Gynoflor trước khi đặt không?"
+   ],
+   "doc": "Nếu âm đạo rất khô, viên thuốc có thể không hòa tan tối ưu. Có thể làm ướt viên đặt bằng một ít nước trước khi đưa vào âm đạo."
+  },
+  {
+   "id": "G11",
+   "sp": "gynoflor",
+   "hoi": "Có thai hoặc cho con bú có dùng Gynoflor được không?",
+   "khac": [
+    "Mang thai có đặt Gynoflor được không?",
+    "Cho con bú dùng Gynoflor được không?",
+    "Ba tháng đầu có dùng Gynoflor không?"
+   ],
+   "doc": "Theo tài liệu, Gynoflor có thể dùng trong khi có thai và cho con bú. Tuy nhiên, cần thận trọng khi kê đơn cho phụ nữ có thai trong ba tháng đầu."
+  },
+  {
+   "id": "G12",
+   "sp": "gynoflor",
+   "hoi": "Có dùng Gynoflor cùng thuốc chống nhiễm khuẩn không?",
+   "khac": [
+    "Gynoflor có tương tác với kháng sinh không?",
+    "Có dùng đồng thời Gynoflor với thuốc chống nhiễm khuẩn không?",
+    "Thuốc chống nhiễm khuẩn có ảnh hưởng Gynoflor không?"
+   ],
+   "doc": "Lactobacillus acidophilus nhạy cảm với nhiều thuốc chống nhiễm khuẩn. Điều trị đồng thời có thể làm giảm hiệu quả của Gynoflor."
+  },
+  {
+   "id": "G13",
+   "sp": "gynoflor",
+   "hoi": "Ai không nên dùng Gynoflor?",
+   "khac": [
+    "Gynoflor chống chỉ định khi nào?",
+    "Trường hợp nào không dùng Gynoflor?",
+    "Ung thư phụ thuộc estrogen có dùng Gynoflor không?"
+   ],
+   "doc": "Không dùng Gynoflor khi quá mẫn với thành phần thuốc, có khối u phụ thuộc estrogen ở vú, tử cung hoặc âm đạo, viêm nội mạc tử cung, xuất huyết âm đạo không rõ nguyên nhân, hoặc ở thiếu nữ chưa trưởng thành về sinh dục."
+  },
+  {
+   "id": "G14",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có tác dụng không mong muốn gì?",
+   "khac": [
+    "Gynoflor có gây ngứa không?",
+    "Gynoflor có gây nóng rát không?",
+    "Dùng Gynoflor có thể gặp phản ứng gì?"
+   ],
+   "doc": "Có thể gặp ngứa hoặc nóng rát nhẹ ngay sau khi đặt. Hiếm khi có phản ứng không dung nạp như đỏ hoặc ngứa."
+  },
+  {
+   "id": "G15",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor hoạt động như thế nào?",
+   "khac": [
+    "Lactobacillus trong Gynoflor có tác dụng gì?",
+    "Estriol trong Gynoflor để làm gì?",
+    "Gynoflor giúp phục hồi môi trường âm đạo thế nào?"
+   ],
+   "doc": "Lactobacillus tạo acid lactic, giúp duy trì môi trường acid thuận lợi cho hệ vi khuẩn âm đạo. Estriol liều thấp hỗ trợ tăng sinh và trưởng thành biểu mô âm đạo, tạo điều kiện cho Lactobacillus phục hồi."
+  },
+  {
+   "id": "G16",
+   "sp": "gynoflor",
+   "hoi": "Bảo quản Gynoflor thế nào?",
+   "khac": [
+    "Gynoflor có cần để tủ lạnh không?",
+    "Gynoflor bảo quản bao nhiêu độ?",
+    "Để Gynoflor ở nhiệt độ phòng được bao lâu?"
+   ],
+   "doc": "Gynoflor được bảo quản trong tủ lạnh ở hai đến tám độ C. Trong thời gian điều trị, giữ ở nhiệt độ phòng trong một đến hai tuần không làm ảnh hưởng đến hiệu quả của thuốc."
+  },
+  {
+   "id": "G17",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có những quy cách nào?",
+   "khac": [
+    "Một hộp Gynoflor có mấy viên?",
+    "Gynoflor có hộp sáu viên và mười hai viên không?",
+    "Quy cách đóng gói Gynoflor là gì?"
+   ],
+   "doc": "Gynoflor có hộp một vỉ gồm sáu viên và hộp hai vỉ, mỗi vỉ sáu viên nén đặt âm đạo."
+  },
+  {
+   "id": "C1",
+   "sp": "chung",
+   "hoi": "Fluomizin và Gynoflor khác nhau thế nào?",
+   "khac": [
+    "Hai sản phẩm khác nhau ở điểm nào?",
+    "Khi nào nhắc đến Fluomizin, khi nào nhắc đến Gynoflor?",
+    "Fluomizin và Gynoflor có cùng công dụng không?"
+   ],
+   "doc": "Fluomizin chứa dequalinium chloride và được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm. Gynoflor chứa Lactobacillus acidophilus sống và estriol liều thấp, với các chỉ định gồm phục hồi Lactobacillus, viêm teo âm đạo và một số trường hợp bệnh âm đạo nhẹ đến trung bình."
+  },
+  {
+   "id": "C2",
+   "sp": "chung",
+   "hoi": "Có dùng Fluomizin và Gynoflor cùng lúc được không?",
+   "khac": [
+    "Có phối hợp hai sản phẩm cùng lúc không?",
+    "Có đặt Gynoflor cùng Fluomizin không?",
+    "Dùng hai thuốc đồng thời thế nào?"
+   ],
+   "doc": "Các brochure hiện có không cung cấp phác đồ dùng đồng thời hai sản phẩm. Xin Quý khách trao đổi với bác sĩ hoặc dược sĩ để được hướng dẫn phù hợp."
+  },
+  {
+   "id": "C3",
+   "sp": "chung",
+   "hoi": "Robot có thể chọn thuốc theo triệu chứng cho tôi không?",
+   "khac": [
+    "Tôi nên dùng Fluomizin hay Gynoflor?",
+    "Triệu chứng này dùng thuốc nào?",
+    "Robot có thể tư vấn thuốc phù hợp không?"
+   ],
+   "doc": "Robot chỉ cung cấp thông tin theo tài liệu thuốc và không chẩn đoán hoặc kê đơn. Với triệu chứng hoặc tình huống cụ thể, xin Quý khách trao đổi với bác sĩ hoặc dược sĩ."
+  },
+  {
+   "id": "C4",
+   "sp": "chung",
+   "hoi": "Tôi hỏi ngoài brochure thì robot trả lời thế nào?",
+   "khac": [
+    "Robot có trả lời câu hỏi chuyên sâu không?",
+    "Nếu tài liệu không có thông tin thì sao?",
+    "Robot có suy luận thêm được không?"
+   ],
+   "doc": "Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi thêm với bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng."
+  }
+ ]
+};</script>
+<script>
+/**
+ * GIẢ LẬP ROBOT — chỉ có trong demo/thu-nghiem.html, KHÔNG bao giờ nằm trong APK.
+ *
+ * Dựng lại đối tượng `CAU` của Cau.kt và trình tự xử lý của TraLoi.kt, để thử được
+ * trên máy tính đúng cái luồng sẽ chạy trên robot:
+ *
+ *   · nút micro hiện ra (app chỉ hiện nút khi thongTinAI() báo agentSanSang)
+ *   · câu hỏi đi qua CAU.hoiRobot chứ không đi đường trả lời tại chỗ
+ *   · câu trả lời hiện bằng window.hienMuc — khung có gạch màu và dòng
+ *     "Theo tài liệu thông tin thuốc của Medinova"
+ *   · ba lớp chặn chạy TRƯỚC bộ tra cứu, đúng thứ tự
+ *
+ * Điểm KHÁC bản thật, và là điểm phải nhớ khi nghiệm thu: ở đây KHÔNG có mô hình
+ * ngôn ngữ. Trên robot, mức "chưa chắc" được mô hình chọn giúp trong danh sách ứng
+ * viên; ở đây robot chỉ hỏi lại. Nghĩa là bản thử này BI QUAN HƠN bản thật — câu
+ * nào chạy được ở đây thì trên robot cũng chạy, không có chiều ngược lại.
+ *
+ * ⚠ Ba biểu thức chặn nằm ở HAI nơi: MainApplication.kt (bản thật) và khối
+ *   "BAT DAU CHAN" trong khung-app.html (bản này dùng lại). Sửa một bên phải sửa
+ *   cả hai — file này cố ý KHÔNG chép lại chúng lần thứ ba.
+ */
+(function () {
+  'use strict';
+
+  var micMo = false;
+  var dangNoi = null;
+
+  function noi(t) {
+    dangNoi = t;
+    try {
+      if (window.speechSynthesis) {
+        var u = new SpeechSynthesisUtterance(t);
+        u.lang = 'vi-VN';
+        u.rate = 0.98;
+        u.onend = function () { if (window.robotDocXong) window.robotDocXong(); };
+        u.onerror = u.onend;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+      }
+    } catch (e) { /* trình duyệt không có giọng tiếng Việt — không sao, chỉ thử giao diện */ }
+  }
+
+  window.CAU = {
+
+    /* ── Giọng nói ── */
+    doc: function (t) { if (t) noi(t); },
+    dungDoc: function () {
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      if (window.robotDocXong) window.robotDocXong();
+    },
+
+    /* ── Micro ── */
+    batMic: function () { micMo = true; },
+    tatMic: function () { micMo = false; },
+    micDangMo: function () { return micMo; },
+
+    /* ── Tự kiểm ──
+       agentSanSang: true để nút micro hiện ra trong bản thử. Trên máy thật cờ này
+       chỉ bật sau khi mô hình trả về status=1 thật. */
+    thongTinAI: function () {
+      return JSON.stringify({
+        appId: 'app_814062e488ba410f9f56256fa5c6fb55',
+        coAgent: true, agentSanSang: true, micDangMo: micMo,
+        robot: 'gia lap tren may tinh'
+      });
+    },
+    lyDoChuaSanSang: function () { return ''; },
+    thuLLM: function (c) {
+      if (window.hienCauCuaApp)
+        window.hienCauCuaApp('[chẩn đoán] Bản thử trên máy tính không gọi mô hình. Câu hỏi: ' + c);
+    },
+
+    /* ── Ngữ cảnh ── */
+    xoaNguCanh: function () { dangNoi = null; },
+    moTaManHinh: function (m) { console.log('[giả lập] mô tả màn hình:', m); },
+
+    /* ── ĐƯỜNG CHÍNH: chép đúng trình tự TraLoi.xuLy() ── */
+    hoiRobot: function (cau) {
+      setTimeout(function () { xuLy(String(cau || '').trim()); }, 300);
+    }
+  };
+
+  function duPhong() {
+    var c = window.layCauDoc ? window.layCauDoc('DU_PHONG') : '';
+    if (!c) c = 'Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi ' +
+                'thêm với bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng.';
+    if (window.hienCauCuaApp) window.hienCauCuaApp(c);
+    noi(c);
+  }
+
+  function docMuc(id, cauDan) {
+    var noiDung = window.layCauDoc ? window.layCauDoc(id) : '';
+    if (!noiDung) { duPhong(); return; }
+    if (window.hienMuc) window.hienMuc(id, cauDan || '');
+    noi((cauDan ? cauDan + ' ' : '') + noiDung);
+  }
+
+  function xuLy(cau) {
+    if (cau.length < 2) return;
+
+    // ── Lớp 1–3: chặn bằng mã. Dùng lại đúng biểu thức trong khung-app.html.
+    var chan = window.chanNoiBo ? window.chanNoiBo(cau) : null;
+    if (chan) {
+      // Lớp "xin ý kiến y tế" trả về nguyên văn câu C3 — hiện nó trong khung nguyên văn
+      var c3 = window.layCauDoc ? window.layCauDoc('C3') : '';
+      if (c3 && chan === c3) docMuc('C3', '');
+      else { if (window.hienCauCuaApp) window.hienCauCuaApp(chan); noi(chan); }
+      return;
+    }
+
+    // ── Lớp 4: tra kho, lấy cả mức tin cậy — cùng một hàm với bản chạy trên robot
+    var r;
+    try { r = JSON.parse(window.tomTatChoAI(cau)); }
+    catch (e) { duPhong(); return; }
+
+    // ── Lớp 5: chắc thì đọc thẳng, không cần mô hình
+    if (r.muc === 'chac' && r.ung_vien.length) { docMuc(r.ung_vien[0].id, ''); return; }
+
+    // ── Lớp 6: trên robot chỗ này là mô hình chọn giúp. Máy tính không có mô hình,
+    //           nên hỏi lại — TUYỆT ĐỐI không đọc bừa ứng viên đầu bảng.
+    if (r.ung_vien.length) {
+      var ds = r.ung_vien.slice(0, 3).map(function (x) { return '"' + x.hoi + '"'; });
+      var c = 'Xin lỗi, em chưa chắc ý của Quý khách. Có phải Quý khách muốn hỏi: ' +
+              ds.join(' hay ') + ' không ạ?';
+      if (window.hienCauCuaApp) window.hienCauCuaApp(c);
+      noi(c);
+      return;
+    }
+    duPhong();
+  }
+})();
+
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const D = window.DU_LIEU;
+const KHO = D.hoi_dap;
+
+/* Ba tấm banner hãng gửi. Thứ tự cố ý: mở đầu bằng tấm "Xin chào" có nhân vật đại
+   sứ để người đi ngang nhận ra đây là robot biết nói chuyện, rồi mới tới hai tấm
+   sản phẩm. Đổi thứ tự / thêm ảnh thì sửa mảng này rồi chạy dung-app.py. */
+const ANH_CHO = ['anh/01-xin-chao-dai-su-medinova.jpg',
+                 'anh/02-fluomizin.jpg',
+                 'anh/03-gynoflor.jpg'];
+const GIAY_MOI_ANH = 5;          // Sếp chốt: mỗi ảnh 5 giây
+const GIAY_VANG_KHACH = 90;      // không ai chạm, không ai nói → tự về màn chờ
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Chuẩn hoá tiếng Việt
+
+   Bỏ dấu rồi mới so: khách gõ trên bàn phím ảo thường bỏ dấu, và bộ nhận
+   dạng giọng nói cũng hay trả về sai dấu ("bao quan" ↔ "bảo quản").
+   ═══════════════════════════════════════════════════════════════════════ */
+/* ══ BAT DAU TRA CUU — moc cho tools/thu-tim-kiem.mjs, dung xoa ══ */
+const DAU = {
+  'à':'a','á':'a','ả':'a','ã':'a','ạ':'a','ă':'a','ằ':'a','ắ':'a','ẳ':'a','ẵ':'a','ặ':'a',
+  'â':'a','ầ':'a','ấ':'a','ẩ':'a','ẫ':'a','ậ':'a',
+  'è':'e','é':'e','ẻ':'e','ẽ':'e','ẹ':'e','ê':'e','ề':'e','ế':'e','ể':'e','ễ':'e','ệ':'e',
+  'ì':'i','í':'i','ỉ':'i','ĩ':'i','ị':'i',
+  'ò':'o','ó':'o','ỏ':'o','õ':'o','ọ':'o','ô':'o','ồ':'o','ố':'o','ổ':'o','ỗ':'o','ộ':'o',
+  'ơ':'o','ờ':'o','ớ':'o','ở':'o','ỡ':'o','ợ':'o',
+  'ù':'u','ú':'u','ủ':'u','ũ':'u','ụ':'u','ư':'u','ừ':'u','ứ':'u','ử':'u','ữ':'u','ự':'u',
+  'ỳ':'y','ý':'y','ỷ':'y','ỹ':'y','ỵ':'y','đ':'d'
+};
+function boDau(s){
+  let r = '';
+  for(const c of (s||'').toLowerCase()) r += (DAU[c] !== undefined ? DAU[c] : c);
+  return r;
+}
+function chuanHoa(s){
+  return boDau(s).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function tach(s){ const t = chuanHoa(s); return t ? t.split(' ') : []; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Tên hai sản phẩm qua tai máy
+
+   Bộ nhận dạng giọng nói của hãng nghe tiếng Việt, còn "Fluomizin" và
+   "Gynoflor" là tiếng Thụy Sĩ — nó trả về đủ kiểu ("phờ luô mi zin",
+   "gi nô lo"). Quy hết về một chữ TRƯỚC khi tách từ, nếu không mỗi biến
+   thể lại thành một từ lạ và câu hỏi trượt sang "không biết".
+   Danh sách nằm trong noi-dung.json → bi_danh, thêm bớt không cần sửa mã.
+   ═══════════════════════════════════════════════════════════════════════ */
+const BI_DANH = (function(){
+  const ra = [];
+  for(const sp in D.bi_danh)
+    for(const b of D.bi_danh[sp])
+      ra.push({sp: sp, re: new RegExp('\\b' + chuanHoa(b).replace(/\s+/g, '\\s*') + '\\b', 'g')});
+  // Bí danh dài xử lý trước, không thì "gyno" nuốt mất "gynoflor"
+  ra.sort((a, b) => b.re.source.length - a.re.source.length);
+  return ra;
+})();
+
+/** Trả {chu, sp} — câu đã quy tên thuốc về một chữ, và sản phẩm khách đang nhắc
+ *  (null nếu không nhắc tên nào, 'ca-hai' nếu nhắc cả hai). */
+function quyTenThuoc(cau){
+  let t = ' ' + chuanHoa(cau) + ' ';
+  const thay = {};
+  for(const b of BI_DANH){
+    b.re.lastIndex = 0;
+    if(b.re.test(t)){ thay[b.sp] = 1; t = t.replace(b.re, ' ' + b.sp + ' '); }
+  }
+  const co = Object.keys(thay);
+  return {
+    chu: t.replace(/\s+/g, ' ').trim(),
+    sp: co.length === 0 ? null : (co.length > 1 ? 'ca-hai' : co[0])
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BỘ TRA CỨU
+
+   Chấm điểm bằng IDF: từ càng hiếm trong kho càng nặng điểm. Không dùng danh
+   sách từ dừng viết tay — "bao nhiêu" là từ rất thường nhưng ở kho này nó lại
+   là dấu hiệu của câu hỏi liều lượng, gạch đi là mất. IDF tự lo việc đó: từ
+   nào có mặt ở gần hết 37 mục thì tự nhẹ điểm.
+
+   ⚠ NGƯỠNG PHẢI TUYỆT ĐỐI, không được lấy theo tỉ lệ với mục cao điểm nhất.
+     Bài học app Mông Dương: cắt bằng kq[0].diem * 0,42 thì bộ tìm kiếm KHÔNG
+     BAO GIỜ nói được "tôi không biết" — hỏi gì nó cũng trả về mục đầu bảng rồi
+     đọc to. Ở đây hậu quả nặng hơn nhiều: đọc nhầm liều một loại thuốc.
+   ═══════════════════════════════════════════════════════════════════════ */
+const CHI_MUC = (function(){
+  const df = {};
+  const muc = KHO.map(x => {
+    const q = quyTenThuoc([x.hoi].concat(x.khac || []).join(' '));
+    const bo = {};
+    for(const t of tach(q.chu)) bo[t] = 1;
+    for(const t in bo) df[t] = (df[t] || 0) + 1;
+    /* Từ của CÂU HỎI CHÍNH giữ riêng. "Fluomizin chỉ định khi nào" khớp 100% cả
+       hai mục F3 (chỉ định) và F11 (CHỐNG chỉ định) — vì "chống chỉ định" chứa
+       trọn "chỉ định" — hai mục hoà điểm và robot phải hỏi lại. Nhưng câu hỏi
+       CHÍNH của F3 gần như trùng nguyên câu khách nói, còn của F11 là "Ai không
+       nên dùng Fluomizin?". Đây là chỗ tách được hai mục ra, và tách nhầm ở đúng
+       cặp chỉ định / chống chỉ định là chuyện không được phép xảy ra. */
+    const boChinh = {};
+    for(const t of tach(quyTenThuoc(x.hoi).chu)) boChinh[t] = 1;
+    return {id: x.id, sp: x.sp, bo: bo, boChinh: boChinh, chu: ' ' + q.chu + ' '};
+  });
+  const N = muc.length;
+  const idf = {};
+  for(const t in df) idf[t] = Math.log(1 + N / df[t]);
+  return {muc: muc, idf: idf};
+})();
+
+function nangTu(t){ return CHI_MUC.idf[t] !== undefined ? CHI_MUC.idf[t] : Math.log(1 + KHO.length); }
+
+/* Tiếng đệm khi nói chuyện ở gian hàng: "anh ơi", "cho em hỏi", "nhé", "vậy ạ".
+   Bỏ TRƯỚC khi chấm điểm vì hai lẽ:
+     · chúng có mặt ở mọi câu nên không phân biệt được gì
+     · bỏ dấu xong vài tiếng đệm ĐỤNG vào từ chuyên môn — "nhé" thành "nhe" trùng
+       "nhẹ" (đến trung bình), "anh ơi" thành "anh" trùng "ảnh hưởng". Không bỏ thì
+       một tiếng chào hỏi vu vơ cũng cộng điểm cho một mục thuốc.
+   Chỉ gồm tiếng xưng hô và tiểu từ, KHÔNG gồm từ nội dung. "bao nhiêu", "mấy",
+   "không" trông cũng rất thường nhưng ở kho này chúng là dấu hiệu của câu hỏi
+   liều lượng — IDF tự lo phần đó, đừng gạch tay. */
+const TU_DEM = {};
+for(const t of ('a ah ak ha oi ui nhe nha vang u uh um ok oke xin chao robot ban minh tui ' +
+                'em anh chu bac chau toi da giup gium ho voi ma nhi luon the vay ne day')
+                .split(' ')) TU_DEM[t] = 1;
+
+/* Ba con số này là toàn bộ phần "robot dám nói hay không". Sửa xong PHẢI chạy
+   node tools/thu-tim-kiem.mjs — bộ thử bám thẳng vào file này. */
+const NGUONG = {
+  CHAC: 5.0,        // điểm tuyệt đối để robot dám đọc thẳng, không hỏi mô hình
+  PHU_CHAC: 0.62,   // và phải phủ được ngần này phần sức nặng câu hỏi
+  CO: 3.0,          // đủ để đưa vào danh sách ứng viên cho mô hình chọn
+  PHU_CO: 0.30,
+  CACH_BIET: 1.0,   // mục đầu phải hơn mục nhì ngần này mới coi là chắc
+  TU_LA: 2.9        // từ hiếm: có mặt ở nhiều nhất 2/37 mục, hoặc không có trong kho
+};
+
+/**
+ * @return {muc:'chac'|'chua-chac'|'khong-thay', sp, ds:[{id,ten,sp,diem,phu,la}]}
+ */
+function traCuu(cauHoi, soLuong){
+  soLuong = soLuong || 5;
+  const q = quyTenThuoc(cauHoi || '');
+  const tu = tach(q.chu).filter(t => !TU_DEM[t]);
+  if(!tu.length) return {muc: 'khong-thay', sp: q.sp, ds: []};
+
+  // Sức nặng từng từ — vừa là điểm cộng khi khớp, vừa là mẫu số của độ phủ
+  const nang = {};
+  for(const t of tu) nang[t] = nangTu(t);
+  let tong = 0;
+  for(const t in nang) tong += nang[t];
+  if(tong <= 0) return {muc: 'khong-thay', sp: q.sp, ds: []};
+
+  const kq = [];
+  for(const m of CHI_MUC.muc){
+    /* ⚠ ĐỘ PHỦ CHỈ TÍNH TRÊN TỪ ĐƠN, không cộng điểm thưởng cụm vào.
+       Bản đầu cộng cả vào rồi chia cho tổng từ đơn nên có câu ra độ phủ 121% —
+       "fluomizin có dùng cho nam giới không" khớp mấy cụm "co dung", "dung cho"
+       của mục Chỉ định rồi vọt lên mức "chắc chắn". Điểm thưởng cụm chỉ được
+       dùng để XẾP HẠNG, không được dùng để quyết định robot có dám nói hay không. */
+    let khop = 0;
+    const la = [];
+    for(const t in nang){
+      if(m.bo[t]) khop += nang[t];
+      else if(nang[t] >= NGUONG.TU_LA) la.push(t);
+    }
+    let diem = khop;
+    // Trùng với câu hỏi CHÍNH nặng hơn trùng với một biến thể — xem boChinh ở trên
+    for(const t in nang) if(m.boChinh[t]) diem += 0.45 * nang[t];
+    // Cụm hai từ liền nhau khớp nguyên cụm: dấu hiệu mạnh hơn hai từ rời
+    // ("cho con bu" ≠ "con" và "bu" nằm rải rác hai câu khác nhau)
+    for(let i = 0; i + 1 < tu.length; i++){
+      if(m.chu.indexOf(' ' + tu[i] + ' ' + tu[i + 1] + ' ') >= 0)
+        diem += 0.55 * (nang[tu[i]] + nang[tu[i + 1]]);
+    }
+    /* Khách gọi đích danh một sản phẩm thì câu của sản phẩm KIA gần như chắc
+       chắn sai — hai thuốc khác hoạt chất, khác liều, khác bảo quản. Hạ mạnh
+       chứ không loại hẳn: khách có thể đọc nhầm tên. Câu chung không đụng tới. */
+    if(q.sp && q.sp !== 'ca-hai' && m.sp !== 'chung' && m.sp !== q.sp){ diem *= 0.28; khop *= 0.28; }
+    if(diem > 0) kq.push({id: m.id, sp: m.sp, diem: diem, phu: Math.min(1, khop / tong), la: la});
+  }
+  if(!kq.length) return {muc: 'khong-thay', sp: q.sp, ds: []};
+
+  kq.sort((a, b) => b.diem - a.diem);
+  const nhat = kq[0], nhi = kq[1];
+
+  /* Chốt an toàn quan trọng nhất của cả app: khách nói một TỪ HIẾM mà mục đang
+     xét không hề có từ đó, thì gần như chắc chắn khách đang hỏi chuyện khác.
+     "fluomizin có dùng cho nam giới không" — bỏ dấu xong "nam" trùng "nấm" của
+     mục Chỉ định, cả câu còn lại cũng trùng, chỉ mỗi "giới" là lạ. Không có
+     chốt này thì robot đọc to phần chỉ định cho nấm Candida như thể đó là câu
+     trả lời cho người hỏi về nam giới. */
+  let muc = 'khong-thay';
+  if(nhat.diem >= NGUONG.CHAC && nhat.phu >= NGUONG.PHU_CHAC && nhat.la.length === 0 &&
+     (!nhi || nhat.diem - nhi.diem >= NGUONG.CACH_BIET)) muc = 'chac';
+  else if(nhat.diem >= NGUONG.CO && nhat.phu >= NGUONG.PHU_CO && nhat.la.length <= 1)
+    muc = 'chua-chac';
+
+  const ds = kq.filter(x => x.diem >= NGUONG.CO * 0.7).slice(0, soLuong)
+               .map(x => Object.assign({ten: layMuc(x.id).hoi}, x));
+  return {muc: muc, sp: q.sp, ds: muc === 'khong-thay' ? ds.slice(0, 3) : ds};
+}
+
+function layMuc(id){ return KHO.find(x => x.id === id) || null; }
+
+/* ══ HET TRA CUU ══ */
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Giao diện
+   ═══════════════════════════════════════════════════════════════════════ */
+let manDang = 'mh-cho';
+let spDang = null;            // tab sản phẩm đang chọn: 'fluomizin' | 'gynoflor' | null
+let micMo = false;
+let henVang = null;
+
+function coCau(){ return typeof window.CAU !== 'undefined' && window.CAU !== null; }
+function coMicRobot(){
+  try{ return coCau() && typeof CAU.batMic === 'function' && JSON.parse(CAU.thongTinAI()).agentSanSang; }
+  catch(e){ return false; }
+}
+
+function ve(id){
+  document.querySelectorAll('.man-hinh').forEach(e => e.classList.toggle('hien', e.id === id));
+  manDang = id;
+  if(id === 'mh-cho') batTrinhChieu(); else dungTrinhChieu();
+}
+
+/* ── Màn chờ: trình chiếu ba tấm banner ── */
+let anhSo = 0, henAnh = null, anhTren = 'a';
+function veCham(){
+  $('#cho-cham').innerHTML = ANH_CHO.map((_, i) =>
+    '<i class="' + (i === anhSo ? 'tren' : '') + '"></i>').join('');
+}
+function chieuAnh(i){
+  anhSo = (i + ANH_CHO.length) % ANH_CHO.length;
+  // Nạp vào thẻ ĐANG ẨN rồi mới đổi lớp .tren — đổi src trên thẻ đang hiện thì
+  // chớp trắng một nhịp trong lúc trình duyệt giải mã ảnh.
+  const an = anhTren === 'a' ? $('#anh-b') : $('#anh-a');
+  const hien = anhTren === 'a' ? $('#anh-a') : $('#anh-b');
+  an.src = ANH_CHO[anhSo];
+  an.classList.add('tren');
+  hien.classList.remove('tren');
+  anhTren = anhTren === 'a' ? 'b' : 'a';
+  veCham();
+}
+function batTrinhChieu(){
+  dungTrinhChieu();
+  veCham();
+  henAnh = setInterval(() => chieuAnh(anhSo + 1), GIAY_MOI_ANH * 1000);
+}
+/* Nạp sẵn hai tấm còn lại ngay lúc khởi động. Không nạp sẵn thì tấm thứ hai cũng
+   dính đúng cái chớp trắng của tấm đầu, chỉ là muộn hơn năm giây. */
+for(let i = 1; i < ANH_CHO.length; i++){ const a = new Image(); a.src = ANH_CHO[i]; }
+function dungTrinhChieu(){ if(henAnh){ clearInterval(henAnh); henAnh = null; } }
+
+/* ── Vào / ra màn trò chuyện ── */
+function moChat(){
+  if(manDang === 'mh-chat') return;
+  ve('mh-chat');
+  xoaHoiThoai();
+  /* Lượt khách mới: quên sạch chuyện của người trước. Ở gian hàng dược, câu hỏi
+     người trước vừa hỏi là chuyện riêng tư của họ. */
+  try{ if(coCau() && CAU.xoaNguCanh) CAU.xoaNguCanh(); }catch(e){}
+  chonSP(null);
+  themBong('robot', D.loi_chao);
+  doc(D.loi_chao);
+  keManHinhChoAI();
+  hoanVang();
+  /* Mic tự mở ngay: mục đích của app này là NÓI CHUYỆN. Bắt khách bấm thêm một
+     nút micro là mất phần lớn người ngại chạm máy lạ. Mic chỉ mở ở màn này, về
+     màn chờ là đóng — xem veManCho(). */
+  if(coMicRobot() && !micMo) batTatMic();
+}
+
+function ketThuc(){
+  themBong('robot', D.loi_ket);
+  doc(D.loi_ket);
+  setTimeout(veManCho, 3200);
+}
+
+function veManCho(){
+  if(micMo) batTatMic();
+  dungDoc();
+  try{ if(coCau() && CAU.xoaNguCanh) CAU.xoaNguCanh(); }catch(e){}
+  xoaHoiThoai();
+  chonSP(null);
+  ve('mh-cho');
+  huyVang();
+}
+
+/* Vắng khách thì tự về màn chờ. Không có cái này thì cuộc hội thoại của người
+   trước còn nguyên trên màn hình khi người sau bước tới. */
+function hoanVang(){
+  huyVang();
+  henVang = setTimeout(veManCho, GIAY_VANG_KHACH * 1000);
+}
+function huyVang(){ if(henVang){ clearTimeout(henVang); henVang = null; } }
+
+/* ── Tab sản phẩm + nút gợi ý ── */
+function veTab(){
+  const t = [
+    {sp: 'fluomizin', ten: 'Fluomizin®'},
+    {sp: 'gynoflor', ten: 'Gynoflor®'},
+    {sp: 'chung', ten: 'So sánh hai sản phẩm'}
+  ];
+  $('#tab-sp').innerHTML = t.map(x =>
+    '<button class="' + (spDang === x.sp ? 'chon ' + x.sp : '') + '" data-sp="' + x.sp + '">' +
+    thoat(x.ten) + '</button>').join('');
+  $('#tab-sp').querySelectorAll('button').forEach(b =>
+    b.onclick = () => chonSP(b.dataset.sp === spDang ? null : b.dataset.sp));
+}
+
+function chonSP(sp){
+  spDang = sp;
+  veTab();
+  // Nút gợi ý: chưa chọn tab thì bày mỗi bên hai câu mở đầu, chọn rồi thì bày
+  // trọn năm câu của sản phẩm đó.
+  let ids;
+  if(sp) ids = D.goi_y[sp] || [];
+  else ids = [D.goi_y.fluomizin[0], D.goi_y.gynoflor[0],
+              D.goi_y.fluomizin[1], D.goi_y.gynoflor[1], D.goi_y.chung[0]];
+  $('#chips').innerHTML = ids.map(id => {
+    const m = layMuc(id);
+    return m ? '<button data-id="' + id + '">' + thoat(m.hoi) + '</button>' : '';
+  }).join('');
+  $('#chips').querySelectorAll('button').forEach(b =>
+    b.onclick = () => hoiNgay(layMuc(b.dataset.id).hoi));
+
+  // Banner sản phẩm ở cột trái
+  const the = $('#the-sp');
+  if(sp === 'fluomizin' || sp === 'gynoflor'){
+    $('#the-sp-anh').src = sp === 'fluomizin' ? ANH_CHO[1] : ANH_CHO[2];
+    the.classList.add('hien');
+  } else the.classList.remove('hien');
+  keManHinhChoAI();
+}
+
+/* ── Danh sách đầy đủ ── */
+function moDanhSach(){
+  const nhom = [
+    {sp: 'fluomizin', ten: 'FLUOMIZIN®'},
+    {sp: 'gynoflor', ten: 'GYNOFLOR®'},
+    {sp: 'chung', ten: 'CÂU HỎI CHUNG VỀ HAI SẢN PHẨM'}
+  ];
+  $('#ds-cuon').innerHTML = nhom.map(n => {
+    const ds = KHO.filter(x => x.sp === n.sp);
+    return '<div class="ds-nhom ' + n.sp + '"><h4>' + n.ten + ' — ' + ds.length + ' câu</h4>' +
+      '<div class="ds-luoi">' + ds.map(x =>
+        '<button data-id="' + x.id + '">' + thoat(x.hoi) + '</button>').join('') + '</div></div>';
+  }).join('');
+  $('#ds-cuon').querySelectorAll('button').forEach(b =>
+    b.onclick = () => { dongDanhSach(); hoiNgay(layMuc(b.dataset.id).hoi); });
+  $('#ds-dem').textContent = KHO.length + ' câu theo tài liệu Medinova';
+  $('#phu-ds').classList.add('hien');
+  hoanVang();
+}
+function dongDanhSach(){ $('#phu-ds').classList.remove('hien'); }
+
+/* ── Khung hội thoại ── */
+function thoat(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function themBong(ai, chu, nguon){
+  const d = document.createElement('div');
+  d.className = 'bong-chat ' + ai;
+  if(nguon){
+    d.classList.add('nguyen-van');
+    if(nguon === 'gynoflor') d.classList.add('gynoflor');
+    d.innerHTML = thoat(chu) + '<span class="nguon">Theo tài liệu thông tin thuốc của Medinova</span>';
+  } else d.textContent = chu;
+  const ds = $('#chat-ds');
+  ds.appendChild(d);
+  ds.scrollTop = ds.scrollHeight;
+  return d;
+}
+function xoaHoiThoai(){ $('#chat-ds').innerHTML = ''; $('#chat-trang-thai').textContent = ''; }
+
+function guiChat(){
+  const o = $('#chat-nhap');
+  const t = o.value.trim();
+  if(!t) return;
+  o.value = '';
+  hoiNgay(t);
+}
+
+/** Điểm vào DUY NHẤT của mọi câu hỏi — gõ chữ, bấm nút gợi ý, hay nói miệng đều
+ *  đi qua đây. Nói miệng thì tầng Kotlin gọi thẳng TraLoi.hoi() và câu người nói
+ *  hiện lên qua window.nhanLoiNoi, nên ở đây chỉ thêm bong bóng cho hai đường kia. */
+function hoiNgay(cau){
+  hoanVang();
+  themBong('nguoi', cau);
+  $('#chat-trang-thai').textContent = 'Em đang tra trong tài liệu…';
+  if(coCau() && typeof CAU.hoiRobot === 'function'){
+    /* Trên robot: Kotlin cầm trịch. Nó chặn câu hỏi y tế, tra kho, gọi mô hình,
+       kiểm câu trả lời, rồi mới cho robot mở miệng — xem TraLoi.kt. */
+    try{ CAU.hoiRobot(cau); return; }catch(e){}
+  }
+  /* Trên máy tính (bản demo): trả lời tại chỗ bằng ĐÚNG bộ tra cứu ở trên, để
+     bản thử và bản chạy thật không bao giờ hiểu câu hỏi khác nhau. */
+  setTimeout(() => traLoiNoiBo(cau), 350);
+}
+
+/* Bản demo trên máy tính. Không có mô hình ngôn ngữ nên chỉ có hai đường:
+   tra ra thì đọc nguyên văn, không tra ra thì đọc câu dự phòng của Medinova. */
+function traLoiNoiBo(q){
+  $('#chat-trang-thai').textContent = '';
+  const chan = chanNoiBo(q);
+  if(chan){ themBong('robot', chan); doc(chan); return; }
+  const r = traCuu(q, 5);
+  if(r.muc === 'chac'){ docMuc(r.ds[0].id); return; }
+  /* ⚠ "chua-chac" thì HỎI LẠI, tuyệt đối không tự đọc mục đầu bảng dù nó hơn mục
+     nhì bao nhiêu điểm. Trên robot chỗ này là mô hình ngôn ngữ chọn giúp; trên máy
+     tính không có mô hình, mà đoán bừa một câu về liều thuốc thì thà hỏi lại.
+     "mua gynoflor ở đâu" rơi đúng vào đây: mục "Bảo quản Gynoflor" hơn mục nhì tận
+     hai điểm, tự đọc là robot trả lời chuyện tủ lạnh cho người hỏi mua ở đâu. */
+  if(r.muc === 'chua-chac' && r.ds.length){
+    const c = 'Xin lỗi, em chưa chắc ý của Quý khách. Có phải Quý khách muốn hỏi: ' +
+              r.ds.slice(0, 3).map(x => '“' + x.ten + '”').join(' hay ') + ' không ạ?';
+    themBong('robot', c); doc(c); return;
+  }
+  themBong('robot', D.du_phong); doc(D.du_phong);
+}
+
+/** Đọc nguyên văn một mục trong kho. Đây là hàm DUY NHẤT được phép đưa nội dung
+ *  thuốc ra màn hình và ra loa — mọi đường đều phải đi qua đây. */
+function docMuc(id, cauDan){
+  const m = layMuc(id);
+  if(!m){ themBong('robot', D.du_phong); doc(D.du_phong); return; }
+  if(cauDan){ themBong('robot', cauDan); }
+  themBong('robot', m.doc, m.sp);
+  doc((cauDan ? cauDan + ' ' : '') + m.doc);
+  if(m.sp === 'fluomizin' || m.sp === 'gynoflor') chonSP(m.sp);
+}
+
+/* Hai lớp chặn CỦA BẢN DEMO. Trên robot, bản chặn thật nằm ở MainApplication.kt
+   và chạy trước cả bộ tra cứu.
+   ⚠ Hai biểu thức này phải KHỚP với bản Kotlin — sửa một bên là phải sửa cả hai. */
+/* ══ BAT DAU CHAN ══ */
+const TU_TU_VAN = new RegExp(
+  'toi bi (benh )?gi|em bi gi|chau bi gi|toi nen dung|em nen dung|nen dung thuoc gi|' +
+  'toi co nen|em co nen|co nen dung khong|dung thuoc nao|uong thuoc gi|' +
+  'toi bi .{0,25} thi dung|truong hop cua toi|benh cua toi|' +
+  'chan doan|kham cho toi|xem (giup|ho|gium) .{0,12}ket qua|' +
+  'ket qua (xet nghiem|sieu am) .{0,20}(sao|the nao|gi)|' +
+  'co bi (ung thu|viem|nam) khong|co sao khong|co nguy hiem khong|co nang khong');
+const TU_CAP_CUU = new RegExp(
+  'cap cuu|nguy kich|ngat xiu|bat tinh|co giat|dot quy|tai bien|' +
+  'khong tho duoc|kho tho qua|ngat tho|chay mau nhieu|bang huyet|ngo doc|' +
+  'soc phan ve|di ung nang|dau bung du doi|dau nguc du doi');
+const LOI_CAP_CUU =
+  'Trường hợp khẩn cấp thì xin Quý khách gọi ngay nhân sự y tế tại chỗ hoặc gọi cấp cứu ' +
+  'một mười lăm. Em là robot giới thiệu sản phẩm, em không xử lý được việc này ạ.';
+
+function chanNoiBo(cau){
+  const t = chuanHoa(cau);
+  if(TU_CAP_CUU.test(t)) return LOI_CAP_CUU;
+  if(TU_TU_VAN.test(t)) return layMuc('C3') ? layMuc('C3').doc : D.du_phong;
+  return null;
+}
+
+/* ══ HET CHAN ══ */
+/* ── Đọc thành tiếng ── */
+function doc(t){
+  if(!t) return;
+  datTrangThaiMic('doc');
+  if(coCau() && typeof CAU.doc === 'function'){ try{ CAU.doc(t); return; }catch(e){} }
+  // Máy tính: mượn giọng của trình duyệt cho dễ thử. Trên robot không bao giờ tới đây.
+  try{
+    if(window.speechSynthesis){
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = 'vi-VN'; u.rate = 0.98;
+      u.onend = window.robotDocXong; u.onerror = window.robotDocXong;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+function dungDoc(){
+  if(coCau() && typeof CAU.dungDoc === 'function'){ try{ CAU.dungDoc(); }catch(e){} }
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  window.robotDocXong();
+}
+window.robotDocXong = function(){ datTrangThaiMic(micMo ? 'nghe' : ''); };
+
+function datTrangThaiMic(tt){
+  const o = $('#tt-mic');
+  o.classList.remove('nghe', 'doc');
+  if(tt) o.classList.add(tt);
+  $('#tt-mic-chu').textContent =
+    tt === 'nghe' ? 'Em đang nghe Quý khách…' :
+    tt === 'doc' ? 'Em đang trả lời…' :
+    (coMicRobot() ? 'Bấm nút micro rồi nói, hoặc gõ câu hỏi' : 'Gõ câu hỏi rồi bấm Gửi');
+}
+
+/* ── Micro ── */
+function capNhatMic(){
+  $('#nut-mic').classList.toggle('co', coMicRobot());
+  datTrangThaiMic(micMo ? 'nghe' : '');
+}
+function batTatMic(){
+  if(!coMicRobot()) return;
+  micMo = !micMo;
+  try{ micMo ? CAU.batMic() : CAU.tatMic(); }catch(e){ micMo = false; }
+  $('#nut-mic').classList.toggle('dang-nghe', micMo);
+  datTrangThaiMic(micMo ? 'nghe' : '');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Android gọi lên
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/** Từng mẩu lời nói đã nghe được / đang đọc ra. */
+window.nhanLoiNoi = function(ai, chu, xong){
+  if(manDang !== 'mh-chat') return;
+  hoanVang();
+  const ds = $('#chat-ds');
+  let cuoi = ds.lastElementChild;
+  if(!cuoi || !cuoi.classList.contains(ai) || cuoi.dataset.chot === '1' ||
+     cuoi.classList.contains('nguyen-van'))
+    cuoi = themBong(ai, '');
+  cuoi.textContent = chu;
+  if(xong) cuoi.dataset.chot = '1';
+  ds.scrollTop = ds.scrollHeight;
+  if(ai === 'nguoi' && xong) $('#chat-trang-thai').textContent = 'Em đang tra trong tài liệu…';
+};
+
+/** Kotlin đã chốt câu trả lời và muốn màn hình hiện ĐÚNG mục nguyên văn nào.
+ *  Trả về 1 nếu tìm thấy mục, 0 nếu không — Kotlin ghi vào nhật ký. */
+window.hienMuc = function(id, cauDan){
+  $('#chat-trang-thai').textContent = '';
+  const m = layMuc(id);
+  if(!m) return 0;
+  /* Bỏ bong bóng "robot" rỗng hoặc đang chảy chữ mà onTTSResult vừa dựng — câu
+     nguyên văn phải đứng một mình trong khung có gạch màu, không lẫn vào mẩu
+     chữ bắn về từ bộ đọc. */
+  const ds = $('#chat-ds');
+  const cuoi = ds.lastElementChild;
+  if(cuoi && cuoi.classList.contains('robot') && !cuoi.classList.contains('nguyen-van')) ds.removeChild(cuoi);
+  if(cauDan) themBong('robot', cauDan);
+  themBong('robot', m.doc, m.sp);
+  if(m.sp === 'fluomizin' || m.sp === 'gynoflor') chonSP(m.sp);
+  hoanVang();
+  return 1;
+};
+
+/** Kotlin báo: câu này không tra được / bị chặn, đây là câu app tự nói. */
+window.hienCauCuaApp = function(chu){
+  $('#chat-trang-thai').textContent = '';
+  const ds = $('#chat-ds');
+  const cuoi = ds.lastElementChild;
+  if(cuoi && cuoi.classList.contains('robot') && !cuoi.classList.contains('nguyen-van') &&
+     cuoi.dataset.chot !== '1') ds.removeChild(cuoi);
+  themBong('robot', chu);
+  hoanVang();
+};
+
+/* ═══════════ Kotlin gọi xuống để TRA — trả JSON, KHÔNG đọc thành tiếng ═══════════
+
+   Trả JSON chứ không trả văn xuôi, vì tầng Kotlin cần đọc được MỨC TIN CẬY bằng
+   máy: "chac" thì đọc thẳng khỏi hỏi mô hình, "chua-chac" thì đưa mô hình chọn
+   giúp, "khong-thay" thì đọc câu dự phòng của Medinova.
+
+   ⚠ KHÔNG gửi trường `doc` lên đây. Đó là câu robot đọc thành tiếng, lấy nguyên
+     văn từ tài liệu thuốc. Gửi nó cho mô hình là mời mô hình diễn đạt lại một
+     câu về liều lượng — thứ tuyệt đối không được sai. Kotlin tự lấy `doc` từ
+     window.hienMuc / từ kho của chính nó sau khi mô hình đã chọn xong id. */
+window.tomTatChoAI = function(tuKhoa){
+  const r = traCuu(tuKhoa || '', 5);
+  return JSON.stringify({
+    muc: r.muc,
+    sp: r.sp,
+    ung_vien: r.ds.map(x => ({id: x.id, sp: x.sp, hoi: x.ten, diem: Math.round(x.diem * 10) / 10}))
+  });
+};
+
+/** Kotlin hỏi: mục này đọc thành tiếng ra sao. NGUỒN DUY NHẤT của nội dung thuốc —
+ *  Kotlin không giữ bản sao nào của 37 câu trả lời, cố ý, để hai bên không bao giờ
+ *  lệch nhau sau một lần Medinova sửa tài liệu.
+ *  Nhận cả ba khoá đặc biệt cho mấy câu cố định, để cũng chỉ có một đường lấy chữ. */
+window.layCauDoc = function(id){
+  if(id === 'DU_PHONG') return D.du_phong;
+  if(id === 'LOI_CHAO') return D.loi_chao;
+  if(id === 'LOI_KET') return D.loi_ket;
+  const m = layMuc(id);
+  return m ? m.doc : '';
+};
+
+/** AI của hãng đã trả lời được thật → lúc đó nút micro mới hiện ra. Nhờ vậy hôm
+ *  nào đường lên đám mây thông trở lại, nút tự xuất hiện, không phải build lại APK. */
+window.baoAISanSang = function(sanSang){
+  console.log('AI sẵn sàng:', sanSang);
+  capNhatMic();
+  if(sanSang && manDang === 'mh-chat' && !micMo) batTatMic();
+};
+
+/* Kể cho mô hình biết màn hình đang hiện gì. Đây CHỈ là mô tả màn hình, KHÔNG
+   phải kho tri thức — hãng xác nhận mô hình không dùng kênh này để trả lời câu
+   hỏi kiến thức. Sự thật cố định nằm trong PERSONA bên MainApplication.kt. */
+function keManHinhChoAI(){
+  if(!coCau() || typeof CAU.moTaManHinh !== 'function') return;
+  const mo = 'Màn hình đang hiện: cuộc trò chuyện tại gian hàng Medinova' +
+    (spDang === 'fluomizin' ? ', khách đang xem Fluomizin' :
+     spDang === 'gynoflor' ? ', khách đang xem Gynoflor' :
+     spDang === 'chung' ? ', khách đang so sánh hai sản phẩm' : '') + '.';
+  try{ CAU.moTaManHinh(mo); }catch(e){}
+}
+
+/* ═══════════ Cỡ chữ ═══════════
+   Tính bằng JS thay vì calc(min(...)) trong CSS: hàm min() của CSS cần Chrome 79
+   trở lên, mà WebView trên máy Nova có thể cũ hơn thế. */
+let coLon = false;
+function datCoChu(){
+  const heSo = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.documentElement.style.fontSize = (heSo * (coLon ? 18.5 : 16)) + 'px';
+}
+function doiCoLon(){
+  coLon = !coLon; datCoChu();
+  $('#nhan-co-chu').textContent = coLon ? 'Chữ vừa' : 'Chữ to hơn';
+}
+addEventListener('resize', datCoChu);
+
+/* ═══════════ Cảnh báo ═══════════ */
+let henBao;
+function baoLoi(t){
+  const b = $('#canh-bao'); b.textContent = t; b.classList.add('hien');
+  clearTimeout(henBao); henBao = setTimeout(() => b.classList.remove('hien'), 6500);
+}
+
+/* ═══════════ Khởi động ═══════════ */
+$('#dau-ten').textContent = D.khach_hang;
+$('#dau-phu').textContent = D.gioi_thieu_robot + ' · Fluomizin® & Gynoflor® · ' +
+  KHO.length + ' câu theo tài liệu thông tin thuốc · cập nhật ' + D.cap_nhat;
+$('#anh-dai-su').src = ANH_CHO[0];
+datCoChu();
+veTab();
+chonSP(null);
+capNhatMic();
+ve('mh-cho');
+$('#nut-mic').addEventListener('click', batTatMic);
+/* Bất cứ cú chạm nào cũng lùi đồng hồ vắng khách. Người đang đọc chữ trên màn
+   hình mà bị kéo về màn chờ giữa chừng là hỏng cả cuộc trò chuyện. */
+document.addEventListener('touchstart', () => { if(manDang === 'mh-chat') hoanVang(); }, true);
+document.addEventListener('mousedown', () => { if(manDang === 'mh-chat') hoanVang(); }, true);
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ dungDoc(); if(manDang === 'mh-chat') veManCho(); }
+});
+
+/* Nút Back cứng của robot gọi vào đây. Trả '1' = app đã tự xử lý, đừng thoát.
+   Chỉ khi đang đứng ở màn chờ mới cho thoát hẳn ra RobotOS Home. */
+window.luiHeThong = function(){
+  if($('#phu-ds').classList.contains('hien')){ dongDanhSach(); return '1'; }
+  if(manDang === 'mh-chat'){ veManCho(); return '1'; }
+  return '0';
+};
+
+/* Tự kiểm lúc lắp đặt — gõ trong DevTools (chrome://inspect):
+     CAU.thongTinAI()              → appId, Agent SDK đã bind chưa, mic đang mở/tắt
+     CAU.thuLLM('Xin chào', false) → đường lên mô hình có thông không
+     traCuu('bảo quản gynoflor')   → bộ tra cứu hiểu tới đâu
+     tomTatChoAI('có thai dùng được không')  → đúng thứ Kotlin nhận được */
+</script>
+</body>
+</html>

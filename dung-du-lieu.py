@@ -1,0 +1,242 @@
+# -*- coding: utf-8 -*-
+"""Bóc file DOCX của Medinova thành du-lieu/noi-dung.json — nguồn sự thật duy nhất của app.
+
+    python dung-du-lieu.py
+
+Vì sao PHẢI đi qua script chứ không gõ tay 37 cặp hỏi–đáp vào JSON:
+đây là nội dung THUỐC. Một chữ chép sai là robot đọc sai liều trước mặt khách và
+trước mặt trình dược viên. Script đọc thẳng từ file hãng gửi, nên bản JSON luôn
+truy ngược được về đúng ô trong bảng — và Medinova gửi bản sửa thì chạy lại một
+lệnh, không phải dò từng dòng.
+
+Nguồn: 10-project/Medinova/tu-lieu/huong-dan-noi-dung-robot-gynoflor-fluomizin.docx
+
+CỔNG CHẤT LƯỢNG — script DỪNG, không sinh file, nếu:
+  · thiếu một trong ba bảng hỏi–đáp, hoặc số dòng lệch so với bản đã đọc (16/17/4)
+  · một cặp hỏi–đáp thiếu câu hỏi chính hoặc thiếu câu trả lời
+  · id trùng nhau
+Và CẢNH BÁO (vẫn sinh file) nếu câu robot đọc còn chữ số hoặc ký hiệu % / & — tài
+liệu Medinova quy định phần robot đọc phải viết số bằng chữ. Cảnh báo chứ không
+chặn: có thể hãng cố ý, nhưng phải có người nhìn thấy.
+"""
+import io, os, re, sys, json, zipfile
+import xml.etree.ElementTree as ET
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+HERE = os.path.dirname(os.path.abspath(__file__))
+GOC = os.path.abspath(os.path.join(HERE, "..", ".."))
+DOCX = os.path.join(GOC, "10-project", "Medinova", "tu-lieu",
+                    "huong-dan-noi-dung-robot-gynoflor-fluomizin.docx")
+RA = os.path.join(HERE, "du-lieu", "noi-dung.json")
+
+CAP_NHAT = "21/08/2026"
+
+
+# ══════════════════════ Đọc DOCX ══════════════════════
+
+def doc_o(tc):
+    """Nội dung một ô — mỗi đoạn một dòng, bỏ đoạn rỗng."""
+    ra = []
+    for p in tc.findall(W + "p"):
+        t = "".join(n.text or "" for n in p.iter(W + "t")).strip()
+        if t:
+            ra.append(t)
+    return ra
+
+
+def doc_bang(tbl):
+    return [[doc_o(tc) for tc in tr.findall(W + "tc")] for tr in tbl.findall(W + "tr")]
+
+
+def tach_cach_hoi(s):
+    """Ô "Các cách hỏi khác" là MỘT đoạn duy nhất, các biến thể dính liền nhau:
+
+        'Fluomizin dùng để làm gì?Fluomizin là viên gì?Fluomizin có hoạt chất gì?'
+
+    Word không giữ ngắt dòng ở đây nên phải cắt sau mỗi dấu hỏi. Cắt tại chỗ dấu '?'
+    đứng ngay trước một ký tự không phải khoảng trắng — đúng chỗ hai câu dính nhau,
+    và không đụng vào dấu hỏi cuối câu cuối cùng.
+    """
+    ra = []
+    for dong in s:
+        for m in re.split(r"(?<=\?)(?=\S)", dong):
+            m = m.strip()
+            if m:
+                ra.append(m)
+    return ra
+
+
+if not os.path.isfile(DOCX):
+    raise SystemExit("Không thấy file nguồn:\n  %s" % DOCX)
+
+z = zipfile.ZipFile(DOCX)
+body = ET.fromstring(z.read("word/document.xml")).find(W + "body")
+bangs = [doc_bang(c) for c in body if c.tag == W + "tbl"]
+
+# Mấy bảng đầu là khung trình bày của Word (lời chào, giới thiệu, lời kết), mỗi bảng
+# một ô. Ba bảng hỏi–đáp nhận ra bằng hàng tiêu đề có đúng bốn cột 'STT …'.
+def la_bang_hoi_dap(b):
+    return len(b) > 1 and len(b[0]) == 4 and b[0][0] and b[0][0][0].strip().upper() == "STT"
+
+
+bang_qa = [b for b in bangs if la_bang_hoi_dap(b)]
+if len(bang_qa) != 3:
+    raise SystemExit("Chờ 3 bảng hỏi–đáp, đọc được %d. File nguồn đã đổi cấu trúc?" % len(bang_qa))
+
+# Thứ tự trong tài liệu: III. Fluomizin · IV. Gynoflor · V. Câu hỏi chung
+NHOM = [("fluomizin", "F", 16), ("gynoflor", "G", 17), ("chung", "C", 4)]
+
+hoi_dap = []
+for (sp, tien_to, so_cho), bang in zip(NHOM, bang_qa):
+    hang = bang[1:]
+    if len(hang) != so_cho:
+        raise SystemExit(
+            "Bảng %s: chờ %d dòng, đọc được %d. Medinova đã sửa tài liệu — "
+            "kiểm lại rồi cập nhật con số trong biến NHOM." % (sp, so_cho, len(hang)))
+    for h in hang:
+        if len(h) < 4:
+            raise SystemExit("Bảng %s có dòng thiếu cột: %r" % (sp, h))
+        stt, hoi, khac, doc = h[0], h[1], h[2], h[3]
+        hoi_c = " ".join(hoi).strip()
+        doc_c = " ".join(doc).strip()
+        if not hoi_c or not doc_c:
+            raise SystemExit("Bảng %s dòng %s thiếu câu hỏi hoặc câu trả lời." % (sp, stt))
+        hoi_dap.append({
+            "id": tien_to + (stt[0].strip() if stt else "?"),
+            "sp": sp,
+            "hoi": hoi_c,
+            "khac": tach_cach_hoi(khac),
+            "doc": doc_c,
+        })
+
+ids = [x["id"] for x in hoi_dap]
+if len(set(ids)) != len(ids):
+    raise SystemExit("Có id trùng nhau: %r" % [i for i in ids if ids.count(i) > 1])
+
+
+# ══════════════════════ Mấy khối văn xuôi ══════════════════════
+#
+# Lấy theo TIÊU ĐỀ trong bảng một ô, không lấy theo thứ tự bảng — hãng chèn thêm
+# một bảng là lệch hết.
+
+def tim_khoi(nhan):
+    for b in bangs:
+        if len(b) == 2 and len(b[0]) == 1 and b[0][0] and nhan in b[0][0][0]:
+            return " ".join(b[1][0]).strip()
+    return ""
+
+
+def tim_du_phong():
+    for b in bangs:
+        for tr in b:
+            for o in tr:
+                for d in o:
+                    if "Câu trả lời dự phòng" in d:
+                        m = re.search(r"[“\"](.+)[”\"]", d)
+                        if m:
+                            return m.group(1).strip()
+    return ""
+
+
+loi_chao = tim_khoi("Lời chào chung")
+gt_flu = tim_khoi("Giới thiệu nhanh Fluomizin")
+gt_gyn = tim_khoi("Giới thiệu nhanh Gynoflor")
+loi_ket = tim_khoi("Lời kết")
+du_phong = tim_du_phong()
+
+for ten, giatri in [("lời chào", loi_chao), ("giới thiệu Fluomizin", gt_flu),
+                    ("giới thiệu Gynoflor", gt_gyn), ("lời kết", loi_ket),
+                    ("câu dự phòng", du_phong)]:
+    if not giatri:
+        raise SystemExit("Không bóc được %s trong file DOCX." % ten)
+
+
+# ══════════════════════ Thứ app tự thêm, không có trong DOCX ══════════════════════
+#
+# Ba khối dưới đây KHÔNG phải nội dung thuốc — chúng chỉ giúp robot NHẬN RA khách
+# đang hỏi gì. Không khối nào đẻ ra câu trả lời mới: câu robot đọc luôn lấy nguyên
+# văn từ cột "Câu trả lời robot đọc" ở trên.
+
+# Tên thuốc qua tai máy nghe ra đủ kiểu. Đây là danh sách thu được từ cách người
+# Việt đọc hai cái tên này; thiếu một biến thể là cả câu hỏi trượt sang "không biết".
+BI_DANH = {
+    "fluomizin": [
+        "fluomizin", "fluomizine", "fluomizin", "fluo mizin", "flo mizin", "flu mizin",
+        "phờ luô mi zin", "phlu o mi zin", "flu o mi zin", "fluomi zin", "fluomizinne",
+        "phlomizin", "flomizin", "flumizin", "phlumizin", "fluomixin", "fluomidin",
+        "luomizin", "lu mi zin", "phu lu mi zin",
+    ],
+    "gynoflor": [
+        "gynoflor", "gyno flor", "gynoflo", "ginoflor", "gi no flo", "gi nô lo",
+        "dinoflor", "zinoflor", "ginophlo", "ghi nô pho lo", "gynophlor", "ginofor",
+        "gynofor", "kinoflor", "ji no flo", "gynoflour", "gynoplor",
+    ],
+}
+
+# Nút bấm nhanh ở màn trò chuyện. Chọn tay theo câu khách hay hỏi ở gian hàng, KHÔNG
+# lấy máy móc năm câu đầu bảng — hai câu đầu mỗi bảng đều là "thuốc gì / thành phần",
+# bày cả hai lên là chiếm chỗ mà không thêm thông tin.
+GOI_Y = {
+    "fluomizin": ["F1", "F4", "F5", "F9", "F15"],
+    "gynoflor": ["G1", "G7", "G11", "G16", "G4"],
+    "chung": ["C1", "C2"],
+}
+co = set(ids)
+for nhom, ds in GOI_Y.items():
+    thieu = [i for i in ds if i not in co]
+    if thieu:
+        raise SystemExit("Gợi ý nhóm %s trỏ tới id không có: %r" % (nhom, thieu))
+
+du_lieu = {
+    "su_kien": "Sự kiện Medinova",
+    "khach_hang": "Medinova Switzerland",
+    "gioi_thieu_robot": "Đại sứ Medinova",
+    "cap_nhat": CAP_NHAT,
+    "nguon": "Hướng dẫn nội dung giao tiếp robot lễ tân Gynoflor và Fluomizin — Medinova gửi 21/08/2026",
+    "loi_chao": loi_chao,
+    "loi_ket": loi_ket,
+    "du_phong": du_phong,
+    "gioi_thieu": [
+        {"sp": "fluomizin", "ten": "Fluomizin\u00ae", "doc": gt_flu},
+        {"sp": "gynoflor", "ten": "Gynoflor\u00ae", "doc": gt_gyn},
+    ],
+    "bi_danh": BI_DANH,
+    "goi_y": GOI_Y,
+    "hoi_dap": hoi_dap,
+}
+
+os.makedirs(os.path.dirname(RA), exist_ok=True)
+with io.open(RA, "w", encoding="utf-8") as f:
+    json.dump(du_lieu, f, ensure_ascii=False, indent=1)
+
+# ══════════════════════ Cảnh báo (không chặn) ══════════════════════
+CHU_SO = re.compile(r"\d")
+KY_HIEU = re.compile(r"[%&/]")
+canh_bao = []
+for x in hoi_dap:
+    if CHU_SO.search(x["doc"]):
+        canh_bao.append("%s còn CHỮ SỐ trong câu robot đọc" % x["id"])
+    if KY_HIEU.search(x["doc"]):
+        canh_bao.append("%s còn ký hiệu %% & hoặc /" % x["id"])
+    if not x["khac"]:
+        canh_bao.append("%s không có cách hỏi khác nào — dễ trượt khi khách hỏi vòng" % x["id"])
+
+print("→ %s" % RA)
+print("   %d cặp hỏi–đáp: %d Fluomizin · %d Gynoflor · %d câu chung"
+      % (len(hoi_dap),
+         sum(1 for x in hoi_dap if x["sp"] == "fluomizin"),
+         sum(1 for x in hoi_dap if x["sp"] == "gynoflor"),
+         sum(1 for x in hoi_dap if x["sp"] == "chung")))
+print("   %d cách hỏi khác · %d bí danh tên thuốc"
+      % (sum(len(x["khac"]) for x in hoi_dap), sum(len(v) for v in BI_DANH.values())))
+if canh_bao:
+    print("\n!  %d điểm cần người nhìn lại:" % len(canh_bao))
+    for c in canh_bao:
+        print("   - %s" % c)
+else:
+    print("   Không có cảnh báo.")

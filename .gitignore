@@ -1,0 +1,19 @@
+# Kết quả build — dựng lại được bằng tools/build-apk.ps1
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+*.iml
+.idea/
+
+# Ghi chú: demo/index.html, demo/thu-nghiem.html, demo/anh/ và
+# android/app/src/main/assets/ đều là file SINH RA từ khung-app.html + du-lieu/,
+# nhưng VẪN commit — cố ý.
+#   · demo/thu-nghiem.html để kỹ thuật viên tải kho về là mở Chrome xem được ngay,
+#     không cần cài Python
+#   · assets/ để clone về là build được APK ngay, không phải nhớ chạy dung-app.py trước
+# Sửa nội dung thì sửa khung-app.html + du-lieu/, chạy dung-app.py, rồi commit cả
+# file sinh ra. ĐỪNG sửa thẳng file trong demo/ hay assets/ — lần chạy sau là mất.
+
+# Nhật ký câu hỏi kéo từ robot về — DỮ LIỆU RIÊNG TƯ CỦA KHÁCH, không đẩy lên GitHub
+nhat-ky/

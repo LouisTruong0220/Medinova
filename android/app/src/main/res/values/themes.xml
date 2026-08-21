@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NoActionBar: WebView chiếm trọn màn hình, thanh tiêu đề Android chỉ tổ vướng.
+         Nền trắng cho khớp nền ba tấm banner của Medinova — nền tối thì lúc app khởi
+         động chớp một nhịp đen trước khi ảnh đầu tiên hiện ra. -->
+    <style name="Theme.Medinova" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFFF</item>
+    </style>
+</resources>

@@ -1,0 +1,496 @@
+{
+ "su_kien": "Sự kiện Medinova",
+ "khach_hang": "Medinova Switzerland",
+ "gioi_thieu_robot": "Đại sứ Medinova",
+ "cap_nhat": "21/08/2026",
+ "nguon": "Hướng dẫn nội dung giao tiếp robot lễ tân Gynoflor và Fluomizin — Medinova gửi 21/08/2026",
+ "loi_chao": "Xin chào Quý khách. Em là robot lễ tân tại khu vực Medinova. Em có thể giới thiệu nhanh về Fluomizin và Gynoflor, hoặc trả lời các câu hỏi về thành phần, chỉ định, cách dùng, bảo quản và các lưu ý theo tài liệu thông tin thuốc. Quý khách muốn tìm hiểu sản phẩm nào trước ạ?",
+ "loi_ket": "Cảm ơn Quý khách đã quan tâm. Nếu cần trao đổi sâu hơn về lựa chọn điều trị hoặc tình huống lâm sàng cụ thể, xin Quý khách gặp bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng để được hỗ trợ.",
+ "du_phong": "Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi thêm với bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng.",
+ "gioi_thieu": [
+  {
+   "sp": "fluomizin",
+   "ten": "Fluomizin®",
+   "doc": "Fluomizin là viên nén đặt âm đạo chứa dequalinium chloride mười miligam. Thuốc được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm. Liều khuyến cáo là một viên đặt âm đạo mỗi tối trước khi đi ngủ trong sáu ngày."
+  },
+  {
+   "sp": "gynoflor",
+   "ten": "Gynoflor®",
+   "doc": "Gynoflor là viên nén đặt âm đạo chứa một trăm triệu Lactobacillus acidophilus sống và không phẩy không ba miligam estriol. Thuốc được chỉ định phục hồi Lactobacillus sau điều trị chống nhiễm khuẩn, điều trị viêm teo âm đạo do thiếu estrogen và một số trường hợp tiết dịch hoặc nhiễm khuẩn âm đạo nhẹ đến trung bình."
+  }
+ ],
+ "bi_danh": {
+  "fluomizin": [
+   "fluomizin",
+   "fluomizine",
+   "fluomizin",
+   "fluo mizin",
+   "flo mizin",
+   "flu mizin",
+   "phờ luô mi zin",
+   "phlu o mi zin",
+   "flu o mi zin",
+   "fluomi zin",
+   "fluomizinne",
+   "phlomizin",
+   "flomizin",
+   "flumizin",
+   "phlumizin",
+   "fluomixin",
+   "fluomidin",
+   "luomizin",
+   "lu mi zin",
+   "phu lu mi zin"
+  ],
+  "gynoflor": [
+   "gynoflor",
+   "gyno flor",
+   "gynoflo",
+   "ginoflor",
+   "gi no flo",
+   "gi nô lo",
+   "dinoflor",
+   "zinoflor",
+   "ginophlo",
+   "ghi nô pho lo",
+   "gynophlor",
+   "ginofor",
+   "gynofor",
+   "kinoflor",
+   "ji no flo",
+   "gynoflour",
+   "gynoplor"
+  ]
+ },
+ "goi_y": {
+  "fluomizin": [
+   "F1",
+   "F4",
+   "F5",
+   "F9",
+   "F15"
+  ],
+  "gynoflor": [
+   "G1",
+   "G7",
+   "G11",
+   "G16",
+   "G4"
+  ],
+  "chung": [
+   "C1",
+   "C2"
+  ]
+ },
+ "hoi_dap": [
+  {
+   "id": "F1",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin là thuốc gì?",
+   "khac": [
+    "Fluomizin dùng để làm gì?",
+    "Fluomizin là viên gì?",
+    "Fluomizin có hoạt chất gì?"
+   ],
+   "doc": "Fluomizin là viên nén đặt âm đạo chứa dequalinium chloride mười miligam. Thuốc được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm."
+  },
+  {
+   "id": "F2",
+   "sp": "fluomizin",
+   "hoi": "Thành phần Fluomizin là gì?",
+   "khac": [
+    "Mỗi viên Fluomizin có bao nhiêu hoạt chất?",
+    "Hoạt chất của Fluomizin là gì?",
+    "Fluomizin chứa dequalinium chloride bao nhiêu?"
+   ],
+   "doc": "Mỗi viên Fluomizin chứa mười miligam dequalinium chloride."
+  },
+  {
+   "id": "F3",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin được chỉ định khi nào?",
+   "khac": [
+    "Fluomizin điều trị trường hợp nào?",
+    "Fluomizin dùng cho viêm âm đạo nào?",
+    "Fluomizin có dùng cho nấm Candida không?"
+   ],
+   "doc": "Fluomizin được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm, ví dụ viêm âm đạo do vi khuẩn và bệnh nấm Candida."
+  },
+  {
+   "id": "F4",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin dùng liều thế nào?",
+   "khac": [
+    "Fluomizin đặt mấy viên?",
+    "Fluomizin dùng trong bao lâu?",
+    "Cách dùng Fluomizin ra sao?",
+    "Một đợt Fluomizin là mấy ngày?"
+   ],
+   "doc": "Đặt một viên Fluomizin sâu vào âm đạo mỗi buổi tối trước khi đi ngủ, liên tục trong sáu ngày."
+  },
+  {
+   "id": "F5",
+   "sp": "fluomizin",
+   "hoi": "Bao lâu thì triệu chứng giảm?",
+   "khac": [
+    "Fluomizin bao lâu có tác dụng?",
+    "Khi nào giảm tiết dịch?",
+    "Khi nào giảm viêm?",
+    "Dùng Fluomizin mấy ngày thì đỡ?"
+   ],
+   "doc": "Các dấu hiệu viêm và tiết dịch thường giảm trong vòng hai mươi bốn đến bảy mươi hai giờ. Dù triệu chứng đã giảm, nên tiếp tục đủ sáu ngày theo hướng dẫn."
+  },
+  {
+   "id": "F6",
+   "sp": "fluomizin",
+   "hoi": "Có cần dùng đủ sáu ngày không?",
+   "khac": [
+    "Đỡ rồi có ngưng Fluomizin được không?",
+    "Dùng ít hơn sáu ngày được không?",
+    "Hết triệu chứng có cần đặt tiếp không?"
+   ],
+   "doc": "Nên điều trị liên tục đủ sáu ngày, kể cả khi đã hết khó chịu. Thời gian điều trị dưới sáu ngày có liên quan đến tăng nguy cơ tái phát."
+  },
+  {
+   "id": "F7",
+   "sp": "fluomizin",
+   "hoi": "Đang có kinh có dùng Fluomizin không?",
+   "khac": [
+    "Có đặt Fluomizin khi hành kinh không?",
+    "Kinh nguyệt thì xử lý Fluomizin thế nào?",
+    "Đến kỳ kinh có ngưng thuốc không?"
+   ],
+   "doc": "Nên ngừng điều trị khi đang có kinh nguyệt và sau đó tiếp tục trở lại."
+  },
+  {
+   "id": "F8",
+   "sp": "fluomizin",
+   "hoi": "Âm đạo khô, viên thuốc không tan thì sao?",
+   "khac": [
+    "Fluomizin không tan hết có sao không?",
+    "Viên bị đẩy ra nguyên viên thì làm gì?",
+    "Có thể làm ướt Fluomizin trước khi đặt không?"
+   ],
+   "doc": "Nếu âm đạo rất khô, viên thuốc có thể không tan hết và bị đẩy ra. Có thể làm ướt viên thuốc bằng một ít nước trước khi đặt vào âm đạo."
+  },
+  {
+   "id": "F9",
+   "sp": "fluomizin",
+   "hoi": "Phụ nữ có thai có dùng Fluomizin được không?",
+   "khac": [
+    "Mang thai có đặt Fluomizin được không?",
+    "Fluomizin có dùng trong thai kỳ không?",
+    "Ba tháng đầu có dùng Fluomizin không?"
+   ],
+   "doc": "Fluomizin chỉ nên dùng trong thời kỳ mang thai nếu cần thiết trên lâm sàng. Đặc biệt trong ba tháng đầu, cần đánh giá cẩn thận lợi ích và nguy cơ."
+  },
+  {
+   "id": "F10",
+   "sp": "fluomizin",
+   "hoi": "Cho con bú có dùng Fluomizin được không?",
+   "khac": [
+    "Đang cho bé bú có đặt Fluomizin không?",
+    "Fluomizin có dùng khi cho con bú không?",
+    "Sau sinh cho con bú có dùng Fluomizin được không?"
+   ],
+   "doc": "Theo tài liệu thông tin thuốc, Fluomizin có thể dùng trong khi cho con bú."
+  },
+  {
+   "id": "F11",
+   "sp": "fluomizin",
+   "hoi": "Ai không nên dùng Fluomizin?",
+   "khac": [
+    "Fluomizin chống chỉ định khi nào?",
+    "Trường hợp nào không dùng Fluomizin?",
+    "Người chưa có kinh có dùng Fluomizin không?"
+   ],
+   "doc": "Không dùng Fluomizin nếu quá mẫn với thành phần thuốc, có quá trình loét ở biểu mô âm đạo hoặc phần âm đạo của cổ tử cung, hoặc ở người chưa có kinh nguyệt lần đầu."
+  },
+  {
+   "id": "F12",
+   "sp": "fluomizin",
+   "hoi": "Có cần tránh sản phẩm vệ sinh khi dùng Fluomizin không?",
+   "khac": [
+    "Có được thụt rửa khi dùng Fluomizin không?",
+    "Có dùng xà phòng trong âm đạo cùng Fluomizin không?",
+    "Có dùng thuốc diệt tinh trùng cùng Fluomizin không?"
+   ],
+   "doc": "Không khuyến cáo dùng đồng thời trong âm đạo các chất xà phòng, chất diệt tinh trùng hoặc dung dịch thụt rửa, vì có thể làm giảm hoạt tính kháng khuẩn của dequalinium chloride."
+  },
+  {
+   "id": "F13",
+   "sp": "fluomizin",
+   "hoi": "Fluomizin có ảnh hưởng bao cao su không?",
+   "khac": [
+    "Dùng Fluomizin có dùng bao cao su latex được không?",
+    "Fluomizin có làm hỏng bao cao su không?",
+    "Có lưu ý gì với bao cao su khi dùng Fluomizin?"
+   ],
+   "doc": "Fluomizin không ảnh hưởng đến chức năng của bao cao su latex. Với bao cao su không chứa latex hoặc màng ngăn, nên tránh dùng đồng thời trong ít nhất mười hai giờ sau khi đặt thuốc."
+  },
+  {
+   "id": "F14",
+   "sp": "fluomizin",
+   "hoi": "Tác dụng không mong muốn thường gặp là gì?",
+   "khac": [
+    "Fluomizin có gây ngứa không?",
+    "Fluomizin có gây nóng rát không?",
+    "Dùng Fluomizin có thể gặp phản ứng gì?"
+   ],
+   "doc": "Các phản ứng thường gặp gồm tiết dịch âm đạo, ngứa âm hộ âm đạo và cảm giác nóng rát âm hộ âm đạo. Nếu có sốt, cần ngừng điều trị và thông báo cho bác sĩ."
+  },
+  {
+   "id": "F15",
+   "sp": "fluomizin",
+   "hoi": "Bảo quản và quy cách Fluomizin thế nào?",
+   "khac": [
+    "Fluomizin bảo quản bao nhiêu độ?",
+    "Một hộp Fluomizin có mấy viên?",
+    "Fluomizin có cần để tủ lạnh không?"
+   ],
+   "doc": "Fluomizin không bảo quản trên ba mươi độ C. Mỗi hộp có một vỉ gồm sáu viên nén đặt âm đạo."
+  },
+  {
+   "id": "F16",
+   "sp": "fluomizin",
+   "hoi": "Nếu triệu chứng không hết hoặc tái phát thì sao?",
+   "khac": [
+    "Dùng Fluomizin không đỡ thì làm gì?",
+    "Hết đợt rồi tái phát thì sao?",
+    "Có tự dùng lại Fluomizin được không?"
+   ],
+   "doc": "Nếu triệu chứng vẫn dai dẳng hoặc tái phát sau khi kết thúc điều trị, bệnh nhân nên tham khảo ý kiến bác sĩ."
+  },
+  {
+   "id": "G1",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor là thuốc gì?",
+   "khac": [
+    "Gynoflor dùng để làm gì?",
+    "Gynoflor là viên gì?",
+    "Gynoflor có thành phần gì?"
+   ],
+   "doc": "Gynoflor là viên nén đặt âm đạo chứa Lactobacillus acidophilus sống và estriol liều thấp. Thuốc có các chỉ định phục hồi Lactobacillus, điều trị viêm teo âm đạo do thiếu estrogen và một số trường hợp bệnh âm đạo nhẹ đến trung bình."
+  },
+  {
+   "id": "G2",
+   "sp": "gynoflor",
+   "hoi": "Thành phần Gynoflor là gì?",
+   "khac": [
+    "Mỗi viên Gynoflor có gì?",
+    "Gynoflor có bao nhiêu Lactobacillus?",
+    "Gynoflor chứa estriol bao nhiêu?"
+   ],
+   "doc": "Mỗi viên Gynoflor chứa một trăm triệu Lactobacillus acidophilus sống và không phẩy không ba miligam estriol."
+  },
+  {
+   "id": "G3",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có chỉ định gì?",
+   "khac": [
+    "Gynoflor điều trị trường hợp nào?",
+    "Khi nào dùng Gynoflor?",
+    "Gynoflor dùng cho viêm teo âm đạo không?"
+   ],
+   "doc": "Gynoflor được chỉ định phục hồi Lactobacillus sau điều trị chống nhiễm khuẩn, điều trị viêm teo âm đạo do thiếu estrogen, và một số trường hợp tiết dịch hoặc bệnh âm đạo do vi khuẩn hay nấm Candida từ nhẹ đến trung bình."
+  },
+  {
+   "id": "G4",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có dùng sau thuốc chống nhiễm khuẩn không?",
+   "khac": [
+    "Sau điều trị viêm âm đạo có dùng Gynoflor được không?",
+    "Gynoflor có phục hồi Lactobacillus không?",
+    "Sau kháng khuẩn dùng Gynoflor để làm gì?"
+   ],
+   "doc": "Có. Một chỉ định của Gynoflor là phục hồi vi khuẩn Lactobacillus sau khi điều trị tại chỗ hoặc toàn thân bằng thuốc chống nhiễm khuẩn hoặc hóa liệu pháp."
+  },
+  {
+   "id": "G5",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có dùng cho trường hợp nhẹ đến trung bình không?",
+   "khac": [
+    "Nhiễm khuẩn âm đạo nhẹ có dùng Gynoflor không?",
+    "Candida nhẹ có dùng Gynoflor không?",
+    "Khi chưa nhất thiết dùng thuốc kháng khuẩn thì sao?"
+   ],
+   "doc": "Theo tài liệu, Gynoflor có thể được chỉ định cho tiết dịch âm đạo không rõ nguyên nhân hoặc bệnh âm đạo do vi khuẩn và nấm Candida từ nhẹ đến trung bình, trong trường hợp không nhất thiết phải dùng liệu pháp kháng khuẩn."
+  },
+  {
+   "id": "G6",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có dùng dự phòng tái phát không?",
+   "khac": [
+    "Gynoflor có giúp dự phòng nhiễm khuẩn âm đạo tái phát không?",
+    "Có chỉ định dự phòng với Gynoflor không?",
+    "Gynoflor dùng để phòng tái phát được không?"
+   ],
+   "doc": "Tài liệu thông tin thuốc nêu một chỉ định thêm có thể áp dụng là điều trị dự phòng các nhiễm khuẩn âm đạo tái phát."
+  },
+  {
+   "id": "G7",
+   "sp": "gynoflor",
+   "hoi": "Liều phục hồi Lactobacillus dùng thế nào?",
+   "khac": [
+    "Gynoflor đặt mấy viên mỗi ngày?",
+    "Gynoflor dùng bao lâu để phục hồi?",
+    "Liều Gynoflor cho trường hợp nhẹ đến trung bình là gì?"
+   ],
+   "doc": "Đối với phục hồi Lactobacillus, tiết dịch không rõ nguyên nhân hoặc nhiễm khuẩn âm đạo nhẹ đến trung bình, dùng một đến hai viên đặt âm đạo mỗi ngày trong sáu đến mười hai ngày."
+  },
+  {
+   "id": "G8",
+   "sp": "gynoflor",
+   "hoi": "Liều Gynoflor cho viêm teo âm đạo thế nào?",
+   "khac": [
+    "Viêm teo âm đạo dùng Gynoflor bao lâu?",
+    "Gynoflor có liều duy trì không?",
+    "Sau đợt đầu Gynoflor duy trì thế nào?"
+   ],
+   "doc": "Trong viêm teo âm đạo, dùng một viên mỗi ngày trong sáu đến mười hai ngày. Sau đó dùng duy trì một viên, một đến hai ngày mỗi tuần."
+  },
+  {
+   "id": "G9",
+   "sp": "gynoflor",
+   "hoi": "Đang có kinh có dùng Gynoflor không?",
+   "khac": [
+    "Có đặt Gynoflor khi hành kinh không?",
+    "Kinh nguyệt thì xử lý Gynoflor thế nào?",
+    "Đến kỳ kinh có ngưng Gynoflor không?"
+   ],
+   "doc": "Nên ngừng điều trị khi đang có kinh nguyệt và sau đó tiếp tục trở lại."
+  },
+  {
+   "id": "G10",
+   "sp": "gynoflor",
+   "hoi": "Âm đạo rất khô, viên Gynoflor không tan thì sao?",
+   "khac": [
+    "Gynoflor không tan hết có sao không?",
+    "Viên Gynoflor bị đẩy ra thì làm gì?",
+    "Có làm ướt Gynoflor trước khi đặt không?"
+   ],
+   "doc": "Nếu âm đạo rất khô, viên thuốc có thể không hòa tan tối ưu. Có thể làm ướt viên đặt bằng một ít nước trước khi đưa vào âm đạo."
+  },
+  {
+   "id": "G11",
+   "sp": "gynoflor",
+   "hoi": "Có thai hoặc cho con bú có dùng Gynoflor được không?",
+   "khac": [
+    "Mang thai có đặt Gynoflor được không?",
+    "Cho con bú dùng Gynoflor được không?",
+    "Ba tháng đầu có dùng Gynoflor không?"
+   ],
+   "doc": "Theo tài liệu, Gynoflor có thể dùng trong khi có thai và cho con bú. Tuy nhiên, cần thận trọng khi kê đơn cho phụ nữ có thai trong ba tháng đầu."
+  },
+  {
+   "id": "G12",
+   "sp": "gynoflor",
+   "hoi": "Có dùng Gynoflor cùng thuốc chống nhiễm khuẩn không?",
+   "khac": [
+    "Gynoflor có tương tác với kháng sinh không?",
+    "Có dùng đồng thời Gynoflor với thuốc chống nhiễm khuẩn không?",
+    "Thuốc chống nhiễm khuẩn có ảnh hưởng Gynoflor không?"
+   ],
+   "doc": "Lactobacillus acidophilus nhạy cảm với nhiều thuốc chống nhiễm khuẩn. Điều trị đồng thời có thể làm giảm hiệu quả của Gynoflor."
+  },
+  {
+   "id": "G13",
+   "sp": "gynoflor",
+   "hoi": "Ai không nên dùng Gynoflor?",
+   "khac": [
+    "Gynoflor chống chỉ định khi nào?",
+    "Trường hợp nào không dùng Gynoflor?",
+    "Ung thư phụ thuộc estrogen có dùng Gynoflor không?"
+   ],
+   "doc": "Không dùng Gynoflor khi quá mẫn với thành phần thuốc, có khối u phụ thuộc estrogen ở vú, tử cung hoặc âm đạo, viêm nội mạc tử cung, xuất huyết âm đạo không rõ nguyên nhân, hoặc ở thiếu nữ chưa trưởng thành về sinh dục."
+  },
+  {
+   "id": "G14",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có tác dụng không mong muốn gì?",
+   "khac": [
+    "Gynoflor có gây ngứa không?",
+    "Gynoflor có gây nóng rát không?",
+    "Dùng Gynoflor có thể gặp phản ứng gì?"
+   ],
+   "doc": "Có thể gặp ngứa hoặc nóng rát nhẹ ngay sau khi đặt. Hiếm khi có phản ứng không dung nạp như đỏ hoặc ngứa."
+  },
+  {
+   "id": "G15",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor hoạt động như thế nào?",
+   "khac": [
+    "Lactobacillus trong Gynoflor có tác dụng gì?",
+    "Estriol trong Gynoflor để làm gì?",
+    "Gynoflor giúp phục hồi môi trường âm đạo thế nào?"
+   ],
+   "doc": "Lactobacillus tạo acid lactic, giúp duy trì môi trường acid thuận lợi cho hệ vi khuẩn âm đạo. Estriol liều thấp hỗ trợ tăng sinh và trưởng thành biểu mô âm đạo, tạo điều kiện cho Lactobacillus phục hồi."
+  },
+  {
+   "id": "G16",
+   "sp": "gynoflor",
+   "hoi": "Bảo quản Gynoflor thế nào?",
+   "khac": [
+    "Gynoflor có cần để tủ lạnh không?",
+    "Gynoflor bảo quản bao nhiêu độ?",
+    "Để Gynoflor ở nhiệt độ phòng được bao lâu?"
+   ],
+   "doc": "Gynoflor được bảo quản trong tủ lạnh ở hai đến tám độ C. Trong thời gian điều trị, giữ ở nhiệt độ phòng trong một đến hai tuần không làm ảnh hưởng đến hiệu quả của thuốc."
+  },
+  {
+   "id": "G17",
+   "sp": "gynoflor",
+   "hoi": "Gynoflor có những quy cách nào?",
+   "khac": [
+    "Một hộp Gynoflor có mấy viên?",
+    "Gynoflor có hộp sáu viên và mười hai viên không?",
+    "Quy cách đóng gói Gynoflor là gì?"
+   ],
+   "doc": "Gynoflor có hộp một vỉ gồm sáu viên và hộp hai vỉ, mỗi vỉ sáu viên nén đặt âm đạo."
+  },
+  {
+   "id": "C1",
+   "sp": "chung",
+   "hoi": "Fluomizin và Gynoflor khác nhau thế nào?",
+   "khac": [
+    "Hai sản phẩm khác nhau ở điểm nào?",
+    "Khi nào nhắc đến Fluomizin, khi nào nhắc đến Gynoflor?",
+    "Fluomizin và Gynoflor có cùng công dụng không?"
+   ],
+   "doc": "Fluomizin chứa dequalinium chloride và được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm. Gynoflor chứa Lactobacillus acidophilus sống và estriol liều thấp, với các chỉ định gồm phục hồi Lactobacillus, viêm teo âm đạo và một số trường hợp bệnh âm đạo nhẹ đến trung bình."
+  },
+  {
+   "id": "C2",
+   "sp": "chung",
+   "hoi": "Có dùng Fluomizin và Gynoflor cùng lúc được không?",
+   "khac": [
+    "Có phối hợp hai sản phẩm cùng lúc không?",
+    "Có đặt Gynoflor cùng Fluomizin không?",
+    "Dùng hai thuốc đồng thời thế nào?"
+   ],
+   "doc": "Các brochure hiện có không cung cấp phác đồ dùng đồng thời hai sản phẩm. Xin Quý khách trao đổi với bác sĩ hoặc dược sĩ để được hướng dẫn phù hợp."
+  },
+  {
+   "id": "C3",
+   "sp": "chung",
+   "hoi": "Robot có thể chọn thuốc theo triệu chứng cho tôi không?",
+   "khac": [
+    "Tôi nên dùng Fluomizin hay Gynoflor?",
+    "Triệu chứng này dùng thuốc nào?",
+    "Robot có thể tư vấn thuốc phù hợp không?"
+   ],
+   "doc": "Robot chỉ cung cấp thông tin theo tài liệu thuốc và không chẩn đoán hoặc kê đơn. Với triệu chứng hoặc tình huống cụ thể, xin Quý khách trao đổi với bác sĩ hoặc dược sĩ."
+  },
+  {
+   "id": "C4",
+   "sp": "chung",
+   "hoi": "Tôi hỏi ngoài brochure thì robot trả lời thế nào?",
+   "khac": [
+    "Robot có trả lời câu hỏi chuyên sâu không?",
+    "Nếu tài liệu không có thông tin thì sao?",
+    "Robot có suy luận thêm được không?"
+   ],
+   "doc": "Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi thêm với bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng."
+  }
+ ]
+}
