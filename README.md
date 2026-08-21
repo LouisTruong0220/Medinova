@@ -14,6 +14,32 @@ sản phẩm **Fluomizin®** và **Gynoflor®** theo đúng tài liệu thông t
 | Nguồn nội dung | Medinova gửi Zalo 21/08/2026 — `10-project/Medinova/tu-lieu/` |
 | Hồ sơ dự án | [`10-project/Medinova/HO-SO.md`](../../10-project/Medinova/HO-SO.md) |
 
+---
+
+## 🚀 Kỹ thuật viên bắt đầu từ đây
+
+**Chỉ cần cài lên robot, không cần build gì cả:**
+
+1. Tải [`apk/su-kien-medinova-v1.0.apk`](apk/su-kien-medinova-v1.0.apk) — bấm nút
+   **Download raw file** (mũi tên tải xuống ở góc phải).
+   Hoặc tải cả kho: **Code → Download ZIP**.
+2. Nối **cáp USB vào ĐẦU robot**, dùng **adb 1.0.41** của Android SDK
+   (⚠ **không** dùng `C:\Windowsdb.exe` bản 1.0.39 của PUDU — hai bản giết tiến trình
+   của nhau):
+   ```powershell
+   adb install -r su-kien-medinova-v1.0.apk
+   ```
+   Hoặc để script làm hết: `.	ools\cai-len-robot.ps1`
+3. **Mở app "Đại sứ Medinova" từ RobotOS Home** bằng cách bấm biểu tượng.
+   Tuyệt đối không dùng `am start` — dùng `am start` thì `RobotApi` trả
+   `handleApiDisabled`, robot **mất giọng nói mà không báo lỗi gì**.
+4. Không cần quét bản đồ, không cần đẩy media. Xong.
+
+> ⚠ GitHub **không hiển thị** file HTML, nó chỉ hiện mã nguồn. Muốn xem bản thử thì tải
+> kho về rồi nháy đúp `demo/thu-nghiem.html`.
+
+---
+
 **Xem app trông thế nào mà chưa có robot:** mở `demo/thu-nghiem.html` bằng Chrome —
 có giả lập robot nên hiện được nút micro và đi đúng đường xử lý của `TraLoi.kt`.
 
