@@ -24,12 +24,12 @@ sản phẩm **Fluomizin®** và **Gynoflor®** theo đúng tài liệu thông t
    **Download raw file** (mũi tên tải xuống ở góc phải).
    Hoặc tải cả kho: **Code → Download ZIP**.
 2. Nối **cáp USB vào ĐẦU robot**, dùng **adb 1.0.41** của Android SDK
-   (⚠ **không** dùng `C:\Windowsdb.exe` bản 1.0.39 của PUDU — hai bản giết tiến trình
+   (⚠ **không** dùng `C:\Windows\adb.exe` bản 1.0.39 của PUDU — hai bản giết tiến trình
    của nhau):
    ```powershell
    adb install -r su-kien-medinova-v1.0.apk
    ```
-   Hoặc để script làm hết: `.	ools\cai-len-robot.ps1`
+   Hoặc để script làm hết: `.\tools\cai-len-robot.ps1`
 3. **Mở app "Đại sứ Medinova" từ RobotOS Home** bằng cách bấm biểu tượng.
    Tuyệt đối không dùng `am start` — dùng `am start` thì `RobotApi` trả
    `handleApiDisabled`, robot **mất giọng nói mà không báo lỗi gì**.
