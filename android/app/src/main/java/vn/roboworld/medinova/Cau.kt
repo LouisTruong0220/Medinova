@@ -67,6 +67,12 @@ object Cau {
         w.post { w.evaluateJavascript(js, null) }
     }
 
+    /** Mic tự tắt sau khi khách dứt câu — lớp web đổi lại nút micro cho khớp. */
+    fun baoMicTuTat() {
+        val w = web ?: return
+        w.post { w.evaluateJavascript("window.baoMicTuTat && window.baoMicTuTat()", null) }
+    }
+
     /**
      * Báo cho lớp web biết mô hình đã trả lời được thật.
      * Lớp web giấu nút micro cho tới lúc nhận được tin này — nút bấm không phản ứng
@@ -172,19 +178,17 @@ object Cau {
     @JavascriptInterface
     fun vaoAI() = MainApplication.vaoCheDoAI()
 
+    /** Rời màn Trò chuyện: cắt tiếng, tắt mic, vứt câu trả lời đang trên đường về. */
     @JavascriptInterface
     fun roiAI() = MainApplication.roiCheDoAI()
 
-    /**
-     * Khách bấm "Kết thúc": THÔI CHỜ câu trả lời ngay, nhưng chưa cắt tiếng — app còn
-     * phải đọc nốt lời kết của Medinova (đo trên máy thật: 8 giây). Không có hàm này
-     * thì câu của mô hình về kịp trong tám giây đó sẽ cắt ngang lời cảm ơn.
-     */
     @JavascriptInterface
-    fun boCauDangCho() = MainApplication.boCauDangCho()
-
-    @JavascriptInterface
-    fun batMic() = MainApplication.batMicro()
+    fun batMic() {
+        MainApplication.batMicro()
+        /* BẤM-MỚI-NGHE: đặt trần cứng phòng khi khách bấm rồi bỏ đi. Câu nói đầu tiên
+           nghe được sẽ thay cái hẹn này bằng đồng hồ một giây — xem MainApplication. */
+        MainApplication.henTatMicNeuKhongAiNoi()
+    }
 
     @JavascriptInterface
     fun tatMic() = MainApplication.tatMicro()

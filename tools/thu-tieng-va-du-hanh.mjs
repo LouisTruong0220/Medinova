@@ -75,20 +75,34 @@ async function kiem(ten, dieuKien, moTa) {
    LUẬT ① — mic chỉ sống trong màn Trò chuyện
    ═══════════════════════════════════════════════════════════════════════ */
 await trang.evaluate(() => moChat());
-await trang.waitForTimeout(2200);          /* qua CHO_NIN 1400ms */
+await trang.waitForTimeout(2200);
 
-await kiem('mic mo o man Tro chuyen', async () => {
-  const g = await trang.evaluate(() => micMo);
-  return g === true ? true : `micMo=${g}`;
-}, 'Vao man Tro chuyen thi mic phai tu mo sau ~1,4 giay');
-
-await kiem('mo mic TRE, khong mo ngay', async () => {
+/* ⚠ ĐỔI HẲN so với bản trước: mic KHÔNG còn tự mở khi vào màn. Anh Trường chốt
+   27/08/2026 — BẤM MỚI NGHE, để robot đang trả lời thì không hứng tạp âm. */
+await kiem('vao man Tro chuyen -> mic CHUA mo', async () => {
   const ds = await nk();
-  const iDoc = ds.indexOf('doc'), iMic = ds.indexOf('batMic');
-  /* Câu chào phải được đọc TRƯỚC khi mic mở. Mở mic ngay lúc robot còn đang đọc
-     thì chính luồng chữ TTS đóng lại cửa sổ nghe vừa mở — robot điếc cả lượt. */
-  return (iDoc >= 0 && iMic > iDoc) ? true : `thu tu goi: ${ds.join(' → ')}`;
-}, 'batMic phai goi SAU khi da doc cau chao');
+  const g = await trang.evaluate(() => micMo);
+  if (ds.includes('batMic')) return `da tu mo mic: ${ds.join(' → ')}`;
+  return g === false ? true : `micMo=${g}`;
+}, 'Mic chi mo khi khach bam nut — khong tu mo nua');
+
+await kiem('bam nut micro -> moi mo mic', async () => {
+  await xoaNk();
+  await trang.evaluate(() => batTatMic());
+  /* 1,7 giây: robot vừa đọc câu chào nên moMic() đợi hết CHO_NIN 1,4 giây rồi mới
+     thật sự mở — xem chú thích trong moMic(). */
+  await trang.waitForTimeout(1700);
+  const ds = await nk();
+  const g = await trang.evaluate(() => micMo);
+  return (ds.includes('batMic') && g === true) ? true
+    : `batMic=${ds.includes('batMic')} micMo=${g}`;
+}, 'Bam nut thi phai mo — khong mo duoc thi ca che do vo dung');
+
+await kiem('mo mic thi CAT TIENG truoc', async () => {
+  const ds = await nk();
+  const iDung = ds.indexOf('dungDoc'), iMic = ds.indexOf('batMic');
+  return (iDung >= 0 && iMic > iDung) ? true : `thu tu goi: ${ds.join(' → ')}`;
+}, 'Khong cat thi chinh luong chu TTS dong lai cua so nghe vua mo');
 
 /* ═══════════════════════════════════════════════════════════════════════
    LUẬT ② — chuyển câu là ngắt câu cũ ngay
@@ -119,17 +133,17 @@ await kiem('ve man cho -> cat tieng', async () => {
   return ds.includes('dungDoc') ? true : `khong goi dungDoc. Da goi: ${ds.join(' → ')}`;
 }, 'Roi man Tro chuyen phai cat tieng ngay, khong doc not cau');
 await kiem('ve man cho -> dong mic', async () => {
-  const ds = await nk();
   const g = await trang.evaluate(() => micMo);
-  return (ds.includes('tatMic') && g === false) ? true
-    : `tatMic=${ds.includes('tatMic')} micMo=${g}`;
+  return g === false ? true : `micMo=${g}`;
 }, 'Roi man Tro chuyen phai dong mic ngay');
 
 /* ═══════════════════════════════════════════════════════════════════════
    LUẬT ④ — du hành: mic đóng, robot chỉ đọc câu chào của app
    ═══════════════════════════════════════════════════════════════════════ */
 await trang.evaluate(() => moChat());
-await trang.waitForTimeout(2200);
+await trang.waitForTimeout(600);
+await trang.evaluate(() => batTatMic());
+await trang.waitForTimeout(1700);
 await xoaNk();
 await trang.evaluate(() => moDuHanh());
 await trang.waitForTimeout(500);
@@ -346,14 +360,12 @@ await trang.evaluate(() => veManCho());
 await trang.waitForTimeout(300);
 await xoaNk();
 await trang.evaluate(() => moChat());
-await trang.waitForTimeout(2200);
+await trang.waitForTimeout(700);
 
-await kiem('vao man Tro chuyen -> goi vaoAI TRUOC khi mo mic', async () => {
+await kiem('vao man Tro chuyen -> goi vaoAI', async () => {
   const ds = await nk();
-  const iVao = ds.indexOf('vaoAI'), iMic = ds.indexOf('batMic');
-  if (iVao < 0) return `khong goi vaoAI. Da goi: ${ds.join(' → ')}`;
-  return (iMic < 0 || iMic > iVao) ? true : `thu tu goi: ${ds.join(' → ')}`;
-}, 'AI chi duoc danh thuc khi khach vao dung man do, va truoc khi mo mic');
+  return ds.includes('vaoAI') ? true : `khong goi vaoAI. Da goi: ${ds.join(' → ')}`;
+}, 'AI chi duoc danh thuc khi khach vao dung man do');
 
 /* ⚠ `choPhepNoi()` là chốt CỬA RA, không phải "đang ở màn nào". Nó đòi HAI điều:
      còn ở màn Giao tiếp AI, VÀ lượt hỏi này chưa bị bỏ. Nên vừa vào màn mà chưa ai
@@ -405,7 +417,7 @@ await kiem('cau tra loi ve MUON -> tang hoi thoai IM HAN', async () => {
      tái hiện được khoảng tám giây đó.
    ═══════════════════════════════════════════════════════════════════════ */
 await trang.evaluate(() => moChat());
-await trang.waitForTimeout(2200);
+await trang.waitForTimeout(700);
 await trang.evaluate(() => {
   window.__traLoiMuon = 0;
   hoiNgay('fluomizin bảo quản bao nhiêu độ');

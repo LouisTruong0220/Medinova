@@ -14,8 +14,8 @@ android {
         applicationId = "vn.roboworld.medinova"
         minSdk = 26          // Android 8.0 — mức tối thiểu Agent SDK yêu cầu
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     compileOptions {

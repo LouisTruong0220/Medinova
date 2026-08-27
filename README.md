@@ -17,8 +17,8 @@ Mỗi chế độ có tiếng nói riêng: **rời chế độ nào là giọng 
 
 | | |
 |---|---|
-| Trạng thái | **ĐÃ CHẠY TRÊN ROBOT THẬT 27/08/2026** (SN 42DABA16). 63/63 tra cứu · 37/37 luật tiếng nói · 27/27 màn hình. Bản 1.3 **đã cài và chạy thử trên robot 27/08**; phần **du hành chưa cho robot chạy** — xem "Việc còn treo". |
-| APK | `apk/su-kien-medinova-v1.3.apk` (6,2 MB) |
+| Trạng thái | **ĐÃ CHẠY TRÊN ROBOT THẬT 27/08/2026** (SN 42DABA16). 63/63 tra cứu · 38/38 luật tiếng nói · 27/27 màn hình. Bản 1.6 **đã cài và chạy thử trên robot 27/08**; phần **du hành chưa cho robot chạy** — xem "Việc còn treo". |
+| APK | `apk/su-kien-medinova-v1.6.apk` (6,2 MB) |
 | Package | `vn.roboworld.medinova` — khác ba app Nova đang có, cài chung một máy được |
 | appId OrionStar | `app_814062e488ba410f9f56256fa5c6fb55` |
 | Nội dung | 37 cặp hỏi–đáp: 16 Fluomizin · 17 Gynoflor · 4 câu chung |
@@ -219,6 +219,72 @@ thường; robot đứng chết giữa đường thì người trực phải ch�
 lối đi đông người: nghe tự do nghĩa là nó bắt lời người qua đường rồi trả lời chen vào
 giữa câu chào của chính nó. Bấm **Dừng** là robot về **trang chính**, mic vẫn đóng — người bấm nút chưa chắc đã là
 người muốn hỏi chuyện.
+
+---
+
+## Micro BẤM-MỚI-NGHE — anh Trường chốt 27/08/2026
+
+> *"Khi người dùng nhấn nút thu âm thì sẽ được thu âm đến khi nào dừng câu. Sau khi dừng
+> câu khoảng một giây thì mic sẽ tự tắt, và khi muốn nói tiếp phải nhấn lại nút mic. Đây là
+> chức năng để khi Robot đang trả lời thì không bị thu tạp âm hay các câu gây ngắt quãng."*
+
+**Đây là thay đổi hành vi, không phải thêm tính năng.** Bản trước mic **tự mở** lúc vào màn
+Trò chuyện và **tự mở lại** sau mỗi câu trả lời. Hậu quả ở gian hàng: robot vừa dứt lời đã
+dỏng tai hứng tạp âm, và hai người đứng cạnh nói chuyện riêng cũng bị tính là câu hỏi.
+
+Nay: **bấm nút micro thì mới thu.** Nói xong cứ dừng, một giây sau mic tự tắt. Muốn nói tiếp
+thì bấm lại.
+
+### Ba đồng hồ
+
+Cả ba nằm bên **Kotlin**, vì chỉ Kotlin mới thấy cờ `final` của bộ nhận dạng:
+
+| | Việc | Ở đâu |
+|---|---|---|
+| **250 ms** — hoặc **1,4 giây** nếu robot đang nói | từ lúc bấm nút tới lúc mic mở thật. Đợi luồng chữ TTS chảy hết, không thì chính nó đóng lại cửa sổ nghe vừa mở | `moMic()` trong `khung-app.html` |
+| **1 giây** sau mỗi `final` | khách dứt câu thì tắt mic và gửi câu đi | `MainApplication.henTatMicSauKhiDutCau` |
+| **15 giây** trần cứng | bấm mic rồi bỏ đi thì tự tắt | `MainApplication.henTatMicNeuKhongAiNoi` |
+
+⚠ **Trần 15 giây không phải cho đẹp.** Đồng hồ một giây chỉ khởi động **sau khi nghe được
+một câu** — không có trần thì khách bấm mic rồi bỏ đi là mic mở suốt, đúng cái "thu tạp âm"
+mà cả chế độ này sinh ra để tránh. (Đồng hồ vắng khách 90 giây bên lớp web có tóm được,
+nhưng 90 giây mở mic giữa gian hàng đông người là quá dài.)
+
+### ⚠ Gom vế trước khi gửi
+
+Bộ nhận dạng của hãng bắn `final` ở **mỗi lần khách ngắt hơi**, không phải chỉ ở cuối câu.
+Gửi ngay từng vế thì khách nói *"Fluomizin ấy… dùng mấy ngày"* là robot **trả lời hai lần**
+cho hai nửa câu, mà nửa đầu thì tra ra mục sai.
+
+Nên `MainApplication.gomVe()` gom lại; mỗi `final` mới **đặt lại** đồng hồ một giây; hết một
+giây im lặng mới gửi cả câu cho `TraLoi`.
+
+### Đo trên robot thật 27/08/2026 (SN 42DABA16)
+
+Vào màn Trò chuyện — **không** có dòng `Micro: chờ nghe=true`, mic đúng là chưa mở:
+
+```
+14:34:48.985  Vào chế độ Giao tiếp AI
+14:34:49.025  Đọc: Xin chào Quý khách…
+14:34:49.778  Thăm dò AI: THÔNG
+```
+
+Bấm nút micro rồi không nói gì:
+
+```
+14:35:15.500  Micro: chờ nghe=true                          ← bấm nút
+14:35:30.500  Mở mic 15000 ms mà không nghe được gì — tự tắt
+14:35:30.506  Micro: chờ nghe=false
+```
+
+Và đo bằng chính giọng anh Trường (trong lúc thử bản 1.5, cùng một cơ chế):
+
+```
+14:11:55.308  Micro: chờ nghe=true                     ← bấm nút
+14:11:58.522  Khách nói: Đây là sự kiện gì nhỉ?
+14:11:59.523  Khách dứt câu — tự tắt mic sau 1000 ms   ← đúng 1,0 giây
+14:11:59.529  Micro: chờ nghe=false
+```
 
 ---
 
@@ -435,7 +501,7 @@ Kho cũng có **37 bí danh tên thuốc** cho bộ nhận dạng giọng nói: 
 ```powershell
 node tools\thu-tim-kiem.mjs           # 61 câu — nội dung câu trả lời
 node tools\thu-tim-kiem.mjs -v        # kèm điểm số từng ứng viên
-node tools\thu-tieng-va-du-hanh.mjs   # 37 luật tiếng nói & vòng du hành
+node tools\thu-tieng-va-du-hanh.mjs   # 38 luật tiếng nói & vòng du hành
 node tools\soi-man-hinh.mjs           # chụp 21 màn ở đúng 1920x1080
 ```
 
@@ -516,7 +582,7 @@ su-kien-medinova/
     build-apk.ps1       Build APK bằng dòng lệnh, tự trỏ JDK 17
     cai-len-robot.ps1   Cài lên robot · -LayNhatKy để kéo nhật ký về
     thu-tim-kiem.mjs         61 phép thử tra cứu — CHẠY SAU MỖI LẦN SỬA
-    thu-tieng-va-du-hanh.mjs 37 luật tiếng nói & vòng du hành — CHẠY SAU MỖI LẦN SỬA
+    thu-tieng-va-du-hanh.mjs 38 luật tiếng nói & vòng du hành — CHẠY SAU MỖI LẦN SỬA
     soi-man-hinh.mjs         Chụp 21 màn hình ở đúng 1920×1080 + tự bắt lỗi bố cục
   apk/                  APK đã đóng gói
 ```

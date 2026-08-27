@@ -1107,8 +1107,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   'use strict';
 
   var micMo = false;
-  var oManAI = false;   /* khách có đang ở màn Giao tiếp AI không — xem vaoAI/roiAI */
-  var nhanCauTraLoi = false;   /* con cho cau tra loi cho luot hoi nay khong — xem boCauDangCho */
+  /* Khách đang ở màn hội thoại nào — chép đúng enum ManHoiThoai bên MainApplication.kt.
+     MỘT trạng thái ba giá trị chứ không phải hai cờ song song: hai cờ thì có trạng thái
+     "cả hai cùng bật" vô nghĩa. */
+  var man = 'ngoai';           /* 'ngoai' | 'medinova' */
+  var nhanCauTraLoi = false;   /* còn chờ câu trả lời cho lượt hỏi này không — xem boCauDangCho */
   var dangNoi = null;
   var henDi = null;
 
@@ -1141,15 +1144,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
        mic và cắt cả hai đường phát tiếng. Ở đây chỉ cần dựng lại đủ để bộ thử
        tools/thu-tieng-va-du-hanh.mjs ĐẾM ĐƯỢC hai lệnh đó — lỗi nhóm này không hiện
        ra trong ảnh chụp màn hình, chỉ đếm lệnh mới thấy. */
-    vaoAI: function () { oManAI = true; nhanCauTraLoi = false; },
+    vaoAI: function () { man = 'medinova'; nhanCauTraLoi = false; },
+
     roiAI: function () {
-      oManAI = false; nhanCauTraLoi = false; micMo = false;
+      man = 'ngoai'; nhanCauTraLoi = false; micMo = false;
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     },
     /* Bấm "Kết thúc": thôi chờ câu trả lời NGAY, nhưng không cắt tiếng — app còn đọc
        nốt lời kết. Trên máy thật khoảng đó dài 8 giây, đủ để câu của mô hình về kịp. */
     boCauDangCho: function () { nhanCauTraLoi = false; },
-    choPhepNoi: function () { return oManAI && nhanCauTraLoi; },
+    choPhepNoi: function () { return man !== 'ngoai' && nhanCauTraLoi; },
 
     batMic: function () { micMo = true; },
     tatMic: function () { micMo = false; },
@@ -1202,7 +1206,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
     /* ── ĐƯỜNG CHÍNH: chép đúng trình tự TraLoi.xuLy() ── */
     hoiRobot: function (cau) {
-      if (!oManAI) return;              /* chép theo chốt cửa vào của TraLoi.hoi */
+      if (man !== 'medinova') return;   /* chép theo chốt cửa vào của TraLoi.hoi */
       nhanCauTraLoi = true;             /* mở cửa nhận câu trả lời cho ĐÚNG lượt này */
       setTimeout(function () { xuLy(String(cau || '').trim()); }, 300);
     }
@@ -1230,7 +1234,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
        Câu hỏi tới đây SAU 300 ms (trên robot là vài giây chờ mô hình) — khách có thể
        đã bấm "Kết thúc" trong khoảng đó. Không có dòng này thì bản thử trên máy tính
        KHÔNG lộ ra được lỗi "robot đọc chuyện thuốc trên màn chờ". */
-    if (!oManAI || !nhanCauTraLoi) {
+    if (man !== 'medinova' || !nhanCauTraLoi) {
       console.log('[giả lập] không còn ở lượt hỏi này — bỏ câu:', cau);
       return;
     }
@@ -1535,8 +1539,10 @@ function ve(id){
      ⚠ Gọi tatMic() KHÔNG đủ: nó chỉ đóng micro. CAU.roiAI() còn hạ cờ cho phép mở
      miệng bên Kotlin — nếu không, câu trả lời của mô hình về muộn vài giây vẫn được
      đọc, và robot đứng nói chuyện liều thuốc trên màn chờ. */
-  if(id !== 'mh-chat' && manDang === 'mh-chat') roiCheDoAI();
-  if(id === 'mh-chat' && manDang !== 'mh-chat') vaoCheDoAI();
+  if(id !== manDang){
+    if(manDang === 'mh-chat') roiCheDoAI();
+    if(id === 'mh-chat')      vaoCheDoAI();
+  }
 
   document.querySelectorAll('.man-hinh').forEach(e => e.classList.toggle('hien', e.id === id));
   manDang = id;
@@ -1765,13 +1771,13 @@ function moChat(){
   doc(D.loi_chao);
   keManHinhChoAI();
   hoanVang();
-  /* Mic tự mở: mục đích của app này là NÓI CHUYỆN. Bắt khách bấm thêm một nút
-     micro là mất phần lớn người ngại chạm máy lạ. Mic CHỈ mở ở màn này; rời màn
-     là đóng ngay — xem ve().
-     ⚠ moMic() tự chờ 1,4 giây cho robot đọc xong câu chào rồi mới thật sự mở.
-     Mở ngay lúc này thì chính luồng chữ TTS của câu chào sẽ đóng lại cửa sổ nghe
-     vừa mở, và robot điếc suốt lượt khách đó. */
-  if(coMicRobot() && !micMo) moMic();
+  /* ⚠ MIC KHÔNG TỰ MỞ NỮA — anh Trường chốt 27/08/2026: BẤM MỚI NGHE.
+     Bản trước mic tự mở lúc vào màn và tự mở lại sau mỗi câu trả lời. Hậu quả: robot
+     vừa dứt lời đã dỏng tai hứng tạp âm gian hàng, và hai người đứng cạnh nói chuyện
+     riêng cũng bị tính là câu hỏi — robot chen vào giữa.
+     Nay khách bấm nút micro thì mới thu, dứt câu một giây là mic tự tắt. Muốn nói
+     tiếp thì bấm lại. Xem batTatMic() và MainApplication.henTatMicSauKhiDutCau. */
+  capNhatMic();
 }
 
 /**
@@ -2217,11 +2223,12 @@ window.robotDocXong = function(){
   if(f) try{ f(); }catch(e){}
   datTrangThaiMic(micMo ? 'nghe' : '');
 
-  /* ② MỞ LẠI CỬA SỔ NGHE sau khi robot trả lời xong.
-     AgentService ĐÓNG cửa sổ nghe mỗi lần robot cất tiếng (log máy thật:
-     `onAIResponseReceived: closed question listening window`), sau đó mọi câu bị
-     `过滤VAD数据`. Không mở lại thì khách chỉ hỏi được ĐÚNG MỘT CÂU rồi robot điếc. */
-  if(manDang === 'mh-chat' && micMo) moMic();
+  /* ⚠ KHÔNG TỰ MỞ LẠI MIC — anh Trường chốt 27/08/2026.
+     Bản trước mở lại ở đây, vì AgentService đóng cửa sổ nghe mỗi lần robot cất tiếng
+     (log máy thật: `onAIResponseReceived: closed question listening window`) nên không
+     mở lại thì khách chỉ hỏi được đúng một câu. Nay mic là BẤM MỚI NGHE: khách bấm nút
+     là app gọi batMic() lần nữa, tự nó mở lại cửa sổ nghe — vẫn không dính bẫy cũ, mà
+     robot thôi hứng tạp âm suốt buổi. */
 };
 
 function datTrangThaiMic(tt){
@@ -2230,7 +2237,7 @@ function datTrangThaiMic(tt){
   if(tt) o.classList.add(tt);
   $('#tt-mic-chu').textContent =
     tt === 'cho' ? 'Chờ em nín đã, rồi mời Quý khách nói…' :
-    tt === 'nghe' ? 'Em đang nghe Quý khách…' :
+    tt === 'nghe' ? 'Em đang nghe — nói xong Quý khách cứ dừng, em tự tắt micro' :
     tt === 'doc' ? 'Em đang trả lời…' :
     (coMicRobot() ? 'Bấm nút micro rồi nói, hoặc gõ câu hỏi' : 'Gõ câu hỏi rồi bấm Gửi');
 }
@@ -2256,13 +2263,20 @@ let henMoMic = null;
 function moMic(){
   if(!coMicRobot()) return;
   clearTimeout(henMoMic);
+  /* Cắt tiếng TRƯỚC khi mở tai. Khách bấm micro giữa lúc robot đang đọc nghĩa là họ
+     muốn nói xen vào — và nếu không cắt, chính luồng chữ TTS sẽ đóng lại cửa sổ nghe
+     vừa mở (đo trên máy thật 26/08). */
+  const dangNoi = dangDoc;
+  dungDoc();
   datTrangThaiMic('cho');
+  /* Robot vừa nói thì phải đợi luồng chữ chảy hết; robot đang im thì mở gần như ngay —
+     bắt khách đứng đợi 1,4 giây trước một cái micro im lìm là họ tưởng máy hỏng. */
   henMoMic = setTimeout(function(){
     if(manDang !== 'mh-chat') return;      /* khách đã rời màn này rồi */
     try{ CAU.batMic(); micMo = true; }catch(e){ micMo = false; return; }
     $('#nut-mic').classList.add('dang-nghe');
     datTrangThaiMic('nghe');
-  }, CHO_NIN);
+  }, dangNoi ? CHO_NIN : 250);
 }
 
 function dongMic(){
@@ -2415,7 +2429,7 @@ window.layCauDoc = function(id){
 window.baoAISanSang = function(sanSang){
   console.log('AI sẵn sàng:', sanSang);
   capNhatMic();
-  if(sanSang && manDang === 'mh-chat' && !micMo) moMic();
+  /* ⚠ CHỈ hiện nút, KHÔNG tự mở mic — mic là bấm-mới-nghe. */
 };
 
 /* Kể cho mô hình biết màn hình đang hiện gì. Đây CHỈ là mô tả màn hình, KHÔNG
@@ -2429,6 +2443,13 @@ function keManHinhChoAI(){
      spDang === 'chung' ? ', khách đang so sánh hai sản phẩm' : '') + '.';
   try{ CAU.moTaManHinh(mo); }catch(e){}
 }
+
+/** Kotlin đã tự tắt mic sau khi khách dứt câu — đổi nút cho khớp. */
+window.baoMicTuTat = function(){
+  micMo = false;
+  $('#nut-mic').classList.remove('dang-nghe');
+  if(manDang === 'mh-chat') datTrangThaiMic('');
+};
 
 /* ═══════════ Cỡ chữ ═══════════
    Tính bằng JS thay vì calc(min(...)) trong CSS: hàm min() của CSS cần Chrome 79

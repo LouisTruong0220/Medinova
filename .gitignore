@@ -24,3 +24,12 @@ apk/su-kien-medinova-v1.1.apk
 
 # Nhật ký câu hỏi kéo từ robot về — DỮ LIỆU RIÊNG TƯ CỦA KHÁCH, không đẩy lên GitHub
 nhat-ky/
+
+# KHOA GEMINI — TUYET DOI KHONG COMMIT.
+# Kho nay la repo PUBLIC va thu muc apk/ co commit ca file APK: nhung khoa vao ma
+# nguon la cong khai luon khoa cho ca the gioi. Khoa nam tren THE NHO ROBOT, nap
+# bang tools/nap-khoa-gemini.ps1. Xem chu thich dau Gemini.kt.
+khoa-tro-ly.txt
+*.key
+.env
+

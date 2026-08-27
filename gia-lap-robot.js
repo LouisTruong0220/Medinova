@@ -23,8 +23,11 @@
   'use strict';
 
   var micMo = false;
-  var oManAI = false;   /* khách có đang ở màn Giao tiếp AI không — xem vaoAI/roiAI */
-  var nhanCauTraLoi = false;   /* con cho cau tra loi cho luot hoi nay khong — xem boCauDangCho */
+  /* Khách đang ở màn hội thoại nào — chép đúng enum ManHoiThoai bên MainApplication.kt.
+     MỘT trạng thái ba giá trị chứ không phải hai cờ song song: hai cờ thì có trạng thái
+     "cả hai cùng bật" vô nghĩa. */
+  var man = 'ngoai';           /* 'ngoai' | 'medinova' */
+  var nhanCauTraLoi = false;   /* còn chờ câu trả lời cho lượt hỏi này không — xem boCauDangCho */
   var dangNoi = null;
   var henDi = null;
 
@@ -57,15 +60,16 @@
        mic và cắt cả hai đường phát tiếng. Ở đây chỉ cần dựng lại đủ để bộ thử
        tools/thu-tieng-va-du-hanh.mjs ĐẾM ĐƯỢC hai lệnh đó — lỗi nhóm này không hiện
        ra trong ảnh chụp màn hình, chỉ đếm lệnh mới thấy. */
-    vaoAI: function () { oManAI = true; nhanCauTraLoi = false; },
+    vaoAI: function () { man = 'medinova'; nhanCauTraLoi = false; },
+
     roiAI: function () {
-      oManAI = false; nhanCauTraLoi = false; micMo = false;
+      man = 'ngoai'; nhanCauTraLoi = false; micMo = false;
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     },
     /* Bấm "Kết thúc": thôi chờ câu trả lời NGAY, nhưng không cắt tiếng — app còn đọc
        nốt lời kết. Trên máy thật khoảng đó dài 8 giây, đủ để câu của mô hình về kịp. */
     boCauDangCho: function () { nhanCauTraLoi = false; },
-    choPhepNoi: function () { return oManAI && nhanCauTraLoi; },
+    choPhepNoi: function () { return man !== 'ngoai' && nhanCauTraLoi; },
 
     batMic: function () { micMo = true; },
     tatMic: function () { micMo = false; },
@@ -118,7 +122,7 @@
 
     /* ── ĐƯỜNG CHÍNH: chép đúng trình tự TraLoi.xuLy() ── */
     hoiRobot: function (cau) {
-      if (!oManAI) return;              /* chép theo chốt cửa vào của TraLoi.hoi */
+      if (man !== 'medinova') return;   /* chép theo chốt cửa vào của TraLoi.hoi */
       nhanCauTraLoi = true;             /* mở cửa nhận câu trả lời cho ĐÚNG lượt này */
       setTimeout(function () { xuLy(String(cau || '').trim()); }, 300);
     }
@@ -146,7 +150,7 @@
        Câu hỏi tới đây SAU 300 ms (trên robot là vài giây chờ mô hình) — khách có thể
        đã bấm "Kết thúc" trong khoảng đó. Không có dòng này thì bản thử trên máy tính
        KHÔNG lộ ra được lỗi "robot đọc chuyện thuốc trên màn chờ". */
-    if (!oManAI || !nhanCauTraLoi) {
+    if (man !== 'medinova' || !nhanCauTraLoi) {
       console.log('[giả lập] không còn ở lượt hỏi này — bỏ câu:', cau);
       return;
     }

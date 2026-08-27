@@ -76,28 +76,32 @@ class MainApplication : Application() {
         @Volatile private var dangChoNghe = false
 
         /**
-         * KHÁCH CÓ ĐANG Ở MÀN GIAO TIẾP AI KHÔNG — cờ RỘNG HƠN `dangChoNghe`.
+         * KHÁCH ĐANG Ở MÀN HỘI THOẠI NÀO — cờ RỘNG HƠN `dangChoNghe`.
          *
-         * ⚠ Vì sao phải có hai cờ chứ không dùng một: `dangChoNghe` là **mic**, mà mic
-         *   chỉ mở khi mô hình đã trả lời được (`agentSanSang`). Khách vào màn trò
-         *   chuyện lúc đường lên đám mây chưa thông thì mic đóng, nhưng họ vẫn GÕ CHỮ
-         *   hỏi được — dùng `dangChoNghe` làm chốt cho phép nói là bịt luôn cả đường gõ.
+         * ⚠ Vì sao phải tách khỏi `dangChoNghe`: `dangChoNghe` là **mic**, mà mic là
+         *   BẤM-MỚI-NGHE và chỉ mở được khi mô hình đã trả lời được (`agentSanSang`).
+         *   Khách vào màn trò chuyện lúc đường lên đám mây chưa thông thì mic đóng, nhưng
+         *   họ vẫn GÕ CHỮ hỏi được — dùng `dangChoNghe` làm chốt cho phép nói là bịt luôn
+         *   cả đường gõ.
          *
-         * Cờ này mở khi vào màn Giao tiếp AI, đóng ngay khi rời màn đó. Nó là chốt cho
-         * phép **mở miệng**: mọi câu trả lời của tầng hội thoại (TraLoi, ba lớp chặn)
-         * đều phải qua nó. Câu trả lời của mô hình về muộn vài giây, trong lúc đó khách
-         * đã bấm "Kết thúc" — không có cờ này thì robot đứng đọc chuyện liều thuốc trên
-         * màn chờ, trước mặt người khách tiếp theo.
+         * Trạng thái này mở khi vào một màn hội thoại, đóng ngay khi rời. Nó là chốt cho
+         * phép **mở miệng**: mọi câu trả lời của tầng hội thoại (TraLoi và ba lớp chặn)
+         * đều phải qua nó. Câu trả lời của mô hình về muộn vài giây, trong lúc đó
+         * khách đã bấm "Kết thúc" — không có nó thì robot đứng đọc chuyện liều thuốc
+         * trên màn chờ, trước mặt người khách tiếp theo.
+         *
          */
-        @Volatile private var dangOManAI = false
+        enum class ManHoiThoai { NGOAI, MEDINOVA }
+
+        @Volatile private var man = ManHoiThoai.NGOAI
 
         /**
          * CÒN CHỜ CÂU TRẢ LỜI CHO LƯỢT HỎI NÀY KHÔNG.
          *
-         * ⚠ Đo trên máy thật 27/08/2026, lỗ mà cờ `dangOManAI` một mình KHÔNG bịt được:
+         * ⚠ Đo trên máy thật 27/08/2026, lỗ mà cờ `man` một mình KHÔNG bịt được:
          *   bấm "Kết thúc" thì app đọc lời kết của Medinova trước rồi mới về màn chờ —
          *   đo được **8 giây**. Suốt tám giây đó khách coi như đã đi rồi, nhưng app vẫn
-         *   còn ở màn Trò chuyện nên `dangOManAI` vẫn bật. Câu trả lời của mô hình về
+         *   còn ở màn Trò chuyện nên `man` vẫn khác NGOAI. Câu trả lời của mô hình về
          *   kịp trong khoảng đó sẽ **cắt ngang lời cảm ơn** và đọc chuyện liều thuốc.
          *
          * Nên tách thêm một nấc: bấm "Kết thúc" là **thôi nhận câu trả lời** ngay lập
@@ -115,8 +119,8 @@ class MainApplication : Application() {
             Log.d(TAG, "Bỏ câu đang chờ — khách đã bấm Kết thúc")
         }
 
-        /** Khách còn đang ở màn Giao tiếp AI không — chốt CỬA VÀO của câu hỏi. */
-        fun oManAI(): Boolean = dangOManAI
+        /** Khách còn đang ở màn Trò chuyện (Medinova) không — chốt CỬA VÀO của câu hỏi. */
+        fun oManAI(): Boolean = man == ManHoiThoai.MEDINOVA
 
         /** Đã thăm dò được mô hình chưa — để `vaoCheDoAI` không gọi lại mỗi lượt khách. */
         @Volatile private var daThamDoAI = false
@@ -130,42 +134,138 @@ class MainApplication : Application() {
          * lượt gọi lên đám mây, và `isEnableWakeFree` thì phụ thuộc trạng thái mic.
          */
         fun vaoCheDoAI() {
-            dangOManAI = true
+            man = ManHoiThoai.MEDINOVA
             nhanCauTraLoi = false        // lượt khách mới, chưa ai hỏi gì
+            quenVe()                     // và quên câu dở của người trước
             Log.d(TAG, "Vào chế độ Giao tiếp AI")
             if (!daThamDoAI) thamDoAI()
         }
 
         /**
-         * RỜI CHẾ ĐỘ GIAO TIẾP AI — "khi thoát ra sẽ kết thúc giọng nói và tắt mic luôn".
+         * RỜI CHẾ ĐỘ HỘI THOẠI — "khi thoát ra sẽ kết thúc giọng nói và tắt mic luôn".
          *
-         * Bốn việc, thiếu một là hở:
-         *   ① hạ cờ cho phép nói  → câu trả lời đang trên đường về bị vứt, không đọc
-         *   ② tắt mic + nghe tự do → robot thôi bắt lời người đi ngang
-         *   ③ cắt SkillApi        → câu app đang đọc dở đứt ngay, không đọc nốt
-         *   ④ cắt AgentCore       → câu AgentOS tự đáp cũng đứt ngay
+         * Năm việc, thiếu một là hở:
+         *   ① hạ trạng thái màn   → câu trả lời đang trên đường về bị vứt, không đọc
+         *   ② huỷ hẹn tắt mic     → khỏi có cái hẹn của lượt trước bắn vào lượt sau
+         *   ③ tắt mic + nghe tự do → robot thôi bắt lời người đi ngang
+         *   ④ cắt SkillApi        → câu app đang đọc dở đứt ngay, không đọc nốt
+         *   ⑤ cắt AgentCore       → câu AgentOS tự đáp cũng đứt ngay
          */
         fun roiCheDoAI() {
-            dangOManAI = false
+            man = ManHoiThoai.NGOAI
             nhanCauTraLoi = false
             dangChoNghe = false
+            quenVe()
+            huyHenTatMic()
             datMicro(true)
             RobotHelper.dungDoc()
             dungTiengAgent()
-            Log.d(TAG, "Rời chế độ Giao tiếp AI — đã tắt mic và cắt tiếng")
+            Log.d(TAG, "Rời chế độ hội thoại — đã tắt mic và cắt tiếng")
         }
 
         /**
          * Tầng hội thoại có được phép mở miệng lúc này không — chốt CỬA RA.
          *
-         * Hai điều kiện, thiếu một là im: khách còn ở màn Giao tiếp AI, **và** lượt hỏi
-         * này chưa bị bỏ. Điều kiện thứ hai là thứ chặn được câu về muộn trong tám giây
-         * app đang đọc lời kết — xem chú thích ở `nhanCauTraLoi`.
+         * Hai điều kiện, thiếu một là im: khách còn ở MỘT màn hội thoại nào đó, **và**
+         * lượt hỏi này chưa bị bỏ. Điều kiện thứ hai là thứ chặn được câu về muộn trong
+         * tám giây app đang đọc lời kết — xem chú thích ở `nhanCauTraLoi`.
          */
-        fun choPhepNoi(): Boolean = dangOManAI && nhanCauTraLoi
+        fun choPhepNoi(): Boolean = man != ManHoiThoai.NGOAI && nhanCauTraLoi
 
-        fun batMicro() { dangChoNghe = true;  datMicro(false) }
-        fun tatMicro() { dangChoNghe = false; datMicro(true) }
+        fun batMicro() { huyHenTatMic(); dangChoNghe = true;  datMicro(false) }
+        fun tatMicro() { huyHenTatMic(); dangChoNghe = false; datMicro(true) }
+
+        /* ══════════════════════════════════════════════════════════════
+           MICRO BẤM-MỚI-NGHE — anh Trường chốt 27/08/2026
+
+           > *"Khi người dùng nhấn nút thu âm thì sẽ được thu âm đến khi nào dừng câu.
+           >  Sau khi dừng câu khoảng 1 giây thì mic sẽ tự tắt, và khi muốn nói tiếp
+           >  phải nhấn lại nút mic. Đây là chức năng để khi Robot đang trả lời thì
+           >  không bị thu tạp âm hay các câu gây ngắt quãng."*
+
+           Từ 27/08/2026 áp cho màn **Trò chuyện**, thay hẳn lối cũ (mic tự mở lúc vào màn
+           và tự mở lại sau mỗi câu trả lời). Lối cũ khiến robot vừa trả lời xong đã dỏng
+           tai hứng tạp âm gian hàng, và người đứng gần nói chuyện riêng cũng bị tính là
+           câu hỏi.
+
+           ⚠ ĐỢI THÊM MỘT GIÂY chứ không tắt ngay lúc nhận `final`. Bộ nhận dạng của hãng
+             bắn `final` ở mỗi lần khách ngắt hơi giữa câu, không phải chỉ ở cuối câu:
+             tắt ngay thì khách nói "Fluomizin ấy… dùng mấy ngày" là mất vế sau. Mỗi
+             `final` mới ĐẶT LẠI cái hẹn, nên khách nói bao nhiêu vế cũng gom đủ.
+           ══════════════════════════════════════════════════════════════ */
+
+        /* ── GOM VẾ ──
+           Bộ nhận dạng bắn `final` ở MỖI lần khách ngắt hơi. Gom lại, chờ một giây im
+           lặng rồi mới gửi cả câu cho TraLoi — xem chú thích ở onASRResult. */
+        private val ve = StringBuilder()
+
+        @Synchronized
+        fun gomVe(chu: String) {
+            if (chu.isBlank()) return
+            if (ve.isNotEmpty()) ve.append(' ')
+            ve.append(chu.trim())
+        }
+
+        @Synchronized
+        fun quenVe() { ve.setLength(0) }
+
+        /** Hết một giây im lặng — gửi cả câu đã gom cho tầng hội thoại. */
+        fun guiCauDaGom() {
+            val cau = synchronized(this) {
+                val t = ve.toString().trim(); ve.setLength(0); t
+            }
+            if (cau.isNotBlank()) TraLoi.hoi(cau)
+        }
+
+        private const val CHO_DUT_CAU_MS = 1_000L
+
+        /**
+         * TRẦN CỨNG: bấm micro mà KHÔNG NÓI GÌ thì bao lâu tự tắt.
+         *
+         * ⚠ Không có trần này thì đồng hồ một giây ở trên không bao giờ chạy — nó chỉ
+         *   khởi động sau khi nghe được một câu. Khách bấm micro rồi bỏ đi là mic mở
+         *   suốt, đúng cái "thu tạp âm" mà cả chế độ bấm-mới-nghe sinh ra để tránh.
+         *   (Đồng hồ vắng khách 90 giây bên lớp web có tóm được, nhưng 90 giây mở mic
+         *   giữa gian hàng đông người là quá dài.)
+         */
+        private const val TRAN_MO_MIC_MS = 15_000L
+
+        private val tayCam = Handler(Looper.getMainLooper())
+        private var henTatMic: Runnable? = null
+
+        private fun huyHenTatMic() {
+            henTatMic?.let { tayCam.removeCallbacks(it) }
+            henTatMic = null
+        }
+
+        /** Bấm micro mà không nói gì — tắt sau TRAN_MO_MIC_MS. */
+        fun henTatMicNeuKhongAiNoi() {
+            huyHenTatMic()
+            val r = Runnable {
+                henTatMic = null
+                if (!dangChoNghe) return@Runnable
+                Log.d(TAG, "Mở mic ${TRAN_MO_MIC_MS} ms mà không nghe được gì — tự tắt")
+                tatMicro()
+                Cau.baoMicTuTat()
+            }
+            henTatMic = r
+            tayCam.postDelayed(r, TRAN_MO_MIC_MS)
+        }
+
+        /** Khách vừa dứt một vế — hẹn một giây nữa tắt mic, trừ khi có vế tiếp theo. */
+        fun henTatMicSauKhiDutCau(khiTat: () -> Unit) {
+            huyHenTatMic()
+            val r = Runnable {
+                henTatMic = null
+                if (!dangChoNghe) return@Runnable
+                Log.d(TAG, "Khách dứt câu — tự tắt mic sau $CHO_DUT_CAU_MS ms")
+                tatMicro()
+                Cau.baoMicTuTat()      // để nút micro trên màn hình thôi nhấp nháy
+                khiTat()
+            }
+            henTatMic = r
+            tayCam.postDelayed(r, CHO_DUT_CAU_MS)
+        }
 
         /**
          * ⚠ Mic và "nghe không cần đánh thức" phải đi CÙNG NHAU, đặt ở đúng một chỗ này.
@@ -741,7 +841,12 @@ class MainApplication : Application() {
                            isMicrophoneMuted — xem chú thích dài ở datMicro(). Chốt này
                            cũng là thứ giữ robot im lặng suốt chế độ du hành. */
                         if (!dangChoNghe) {
-                            Log.d(TAG, "Nghe được '$chu' nhưng không ở màn Trò chuyện — bỏ qua")
+                            /* ⚠ Chốt này là chốt MIC, không phải chốt màn. Mic là
+                               bấm-mới-nghe: ngay trong màn Trò chuyện nó cũng đóng cho tới
+                               khi khách bấm nút, nên câu nói lọt vào lúc đó rơi vào đây.
+                               Ghi rõ cả hai để người đọc log sau này không tưởng app đang
+                               ở nhầm màn. */
+                            Log.d(TAG, "Nghe được '$chu' nhưng mic đang đóng (màn $man) — bỏ qua")
                             return false
                         }
 
@@ -750,13 +855,22 @@ class MainApplication : Application() {
                         if (t.final) {
                             Log.d(TAG, "Khách nói: $chu")
                             quenTuNoi()         // lượt mới, quên mấy câu app tự đọc lần trước
-                            /* ĐƯỜNG CHÍNH của cả cuộc hội thoại nằm ở đây. TraLoi tự lo:
-                               cấp cứu → xin ý kiến y tế → ngoài phạm vi → tra kho →
-                               hỏi mô hình → kiểm id → mới cho robot mở miệng.
-                               Nó tự đẩy sang luồng phụ nên callback này không bị chặn.
-                               TraLoi cắt tiếng câu trước NGAY ở đầu hàm — khách nói câu
-                               mới là câu cũ đứt ngay, không đọc nốt. */
-                            TraLoi.hoi(chu)
+
+                            /* BẤM-MỚI-NGHE (anh Trường chốt 27/08/2026): gom vế, hẹn một
+                               giây nữa tắt mic rồi MỚI gửi cả câu đi.
+
+                               ⚠ Gom TRƯỚC khi gửi, không gửi từng vế. Bộ nhận dạng của
+                                 hãng bắn `final` ở MỖI lần khách ngắt hơi, không phải chỉ
+                                 ở cuối câu. Gửi ngay từng vế thì khách nói "Fluomizin
+                                 ấy… dùng mấy ngày" là robot trả lời HAI LẦN cho hai nửa
+                                 câu, mà nửa đầu thì tra ra mục sai.
+
+                               TraLoi lo phần còn lại: cấp cứu → xin ý kiến y tế → ngoài
+                               phạm vi → tra kho → hỏi mô hình → kiểm id → mới cho robot
+                               mở miệng. Nó tự đẩy sang luồng phụ nên callback này không
+                               bị chặn. */
+                            gomVe(chu)
+                            henTatMicSauKhiDutCau { guiCauDaGom() }
 
                             /*
                              * ⚠ ĐỪNG trả `true` ở đây để "nuốt" câu nói.
