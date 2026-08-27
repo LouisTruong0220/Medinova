@@ -24,6 +24,7 @@
 
   var micMo = false;
   var dangNoi = null;
+  var henDi = null;
 
   function noi(t) {
     dangNoi = t;
@@ -73,6 +74,31 @@
     /* ── Ngữ cảnh ── */
     xoaNguCanh: function () { dangNoi = null; },
     moTaManHinh: function (m) { console.log('[giả lập] mô tả màn hình:', m); },
+
+    /* ── Chế độ du hành ──
+       Giả bộ robot đi mất 2,5 giây mỗi chặng, để thử được trọn vòng năm điểm trên
+       máy tính. Điểm KHÁC bản thật: ở đây không có lỗi bản đồ nào cả. Trên robot,
+       tên điểm sai một ký tự là ERROR_DESTINATION_NOT_EXIST — chuyện đó chỉ lộ ra
+       khi chạy thật, nên đừng coi bản thử này là đã nghiệm thu phần đi lại. */
+    diToiDiem: function (ten) {
+        console.log('[giả lập] đi tới điểm:', ten);
+        if (window.baoDiChuyen) window.baoDiChuyen('bat-dau', '');
+        clearTimeout(henDi);
+        henDi = setTimeout(function () {
+            if (window.baoDiChuyen) window.baoDiChuyen('toi-noi', '');
+        }, 2500);
+    },
+    dungDiChuyen: function () {
+        clearTimeout(henDi);
+        if (window.baoDiChuyen) window.baoDiChuyen('da-dung', '');
+    },
+    kiemTraBanDo: function () {
+        if (window.baoTinhTrangBanDo)
+            window.baoTinhTrangBanDo(JSON.stringify({
+                daDinhVi: true,
+                danhSachDiem: '(giả lập) Diem 1, Diem 2, Diem 3, Diem 4, Diem 5'
+            }));
+    },
 
     /* ── ĐƯỜNG CHÍNH: chép đúng trình tự TraLoi.xuLy() ── */
     hoiRobot: function (cau) {

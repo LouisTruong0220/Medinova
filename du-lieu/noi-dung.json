@@ -2,7 +2,7 @@
  "su_kien": "Sự kiện Medinova",
  "khach_hang": "Medinova Switzerland",
  "gioi_thieu_robot": "Đại sứ Medinova",
- "cap_nhat": "21/08/2026",
+ "cap_nhat": "27/08/2026",
  "nguon": "Hướng dẫn nội dung giao tiếp robot lễ tân Gynoflor và Fluomizin — Medinova gửi 21/08/2026",
  "loi_chao": "Xin chào Quý khách. Em là robot lễ tân tại khu vực Medinova. Em có thể giới thiệu nhanh về Fluomizin và Gynoflor, hoặc trả lời các câu hỏi về thành phần, chỉ định, cách dùng, bảo quản và các lưu ý theo tài liệu thông tin thuốc. Quý khách muốn tìm hiểu sản phẩm nào trước ạ?",
  "loi_ket": "Cảm ơn Quý khách đã quan tâm. Nếu cần trao đổi sâu hơn về lựa chọn điều trị hoặc tình huống lâm sàng cụ thể, xin Quý khách gặp bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng để được hỗ trợ.",
@@ -81,6 +81,38 @@
    "C1",
    "C2"
   ]
+ },
+ "du_hanh": {
+  "diem": [
+   {
+    "ten": "Điểm 1",
+    "diem_ban_do": "Diem 1"
+   },
+   {
+    "ten": "Điểm 2",
+    "diem_ban_do": "Diem 2"
+   },
+   {
+    "ten": "Điểm 3",
+    "diem_ban_do": "Diem 3"
+   },
+   {
+    "ten": "Điểm 4",
+    "diem_ban_do": "Diem 4"
+   },
+   {
+    "ten": "Điểm 5",
+    "diem_ban_do": "Diem 5"
+   }
+  ],
+  "cau_chao": [
+   "Xin kính chào Quý khách. Em là đại sứ Medinova đến từ Thụy Sĩ. Medinova xin nhiệt liệt chào mừng Quý khách đã đến với sự kiện hôm nay.",
+   "Kính chào Quý khách. Rất hân hạnh được đồng hành cùng Quý khách. Mời Quý khách ghé thăm gian hàng Medinova để tìm hiểu thêm ạ.",
+   "Xin chào Quý khách. Em là robot lễ tân của Medinova Switzerland. Chúc Quý khách một ngày làm việc thật nhiều kết nối.",
+   "Kính chào Quý khách. Chào mừng Quý khách đến với gian hàng Medinova. Em có thể giới thiệu về Fluomizin và Gynoflor khi Quý khách ghé qua ạ.",
+   "Xin kính chào Quý khách. Cảm ơn Quý khách đã quan tâm tới Medinova. Mời Quý khách chạm vào màn hình của em bất cứ lúc nào để trò chuyện."
+  ],
+  "cau_diem": "Mời Quý khách ghé gian hàng Medinova. Em xin phép đi tiếp một vòng nữa ạ."
  },
  "hoi_dap": [
   {

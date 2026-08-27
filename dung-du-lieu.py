@@ -34,7 +34,7 @@ DOCX = os.path.join(GOC, "10-project", "Medinova", "tu-lieu",
                     "huong-dan-noi-dung-robot-gynoflor-fluomizin.docx")
 RA = os.path.join(HERE, "du-lieu", "noi-dung.json")
 
-CAP_NHAT = "21/08/2026"
+CAP_NHAT = "27/08/2026"
 
 
 # ══════════════════════ Đọc DOCX ══════════════════════
@@ -192,6 +192,64 @@ for nhom, ds in GOI_Y.items():
     if thieu:
         raise SystemExit("Gợi ý nhóm %s trỏ tới id không có: %r" % (nhom, thieu))
 
+# ── CHẾ ĐỘ DU HÀNH ────────────────────────────────────────────────────────
+#
+# Robot rời gian hàng, đi vòng tròn không dừng qua năm điểm, vừa đi vừa đọc câu
+# chào mừng. Đây là chế độ CHỈ CÓ APP NÓI: micro đóng, AI của hãng không được mở
+# miệng. Robot đang đi giữa lối đi đông người, bắt lời người qua đường rồi trả lời
+# chen vào giữa câu chào là hỏng cả mạch.
+#
+# ⚠ TÊN ĐIỂM phải trùng TỪNG KÝ TỰ với tên kỹ thuật đặt lúc quét bản đồ: không dấu
+#   tiếng Việt, đúng hoa/thường, đúng một dấu cách. Sai một ký tự là robot trả
+#   ERROR_DESTINATION_NOT_EXIST rồi đứng im. Anh Trường chốt "Diem 1".."Diem 5".
+#   Trường `ten` chỉ để hiện lên màn hình, sửa thoải mái.
+DU_HANH_DIEM = [
+    {"ten": "Điểm 1", "diem_ban_do": "Diem 1"},
+    {"ten": "Điểm 2", "diem_ban_do": "Diem 2"},
+    {"ten": "Điểm 3", "diem_ban_do": "Diem 3"},
+    {"ten": "Điểm 4", "diem_ban_do": "Diem 4"},
+    {"ten": "Điểm 5", "diem_ban_do": "Diem 5"},
+]
+
+# ⚠ VIẾT SỐ BẰNG CHỮ, theo đúng nguyên tắc mục I của Medinova. Mấy câu này đi thẳng
+#   ra loa, không qua bộ tra cứu nào.
+#
+# ⚠ KHÔNG nhắc liều lượng, hoạt chất, chỉ định trong mấy câu chào dọc đường. Người
+#   nghe đang đi ngang, nghe được nửa câu — đó là cách tệ nhất để phát thông tin
+#   thuốc. Câu chào chỉ mời khách ghé gian hàng; nội dung thuốc để dành cho màn
+#   Trò chuyện, nơi khách đứng lại và app đọc nguyên văn từ tài liệu.
+DU_HANH_CAU_CHAO = [
+    "Xin kính chào Quý khách. Em là đại sứ Medinova đến từ Thụy Sĩ. "
+    "Medinova xin nhiệt liệt chào mừng Quý khách đã đến với sự kiện hôm nay.",
+
+    "Kính chào Quý khách. Rất hân hạnh được đồng hành cùng Quý khách. "
+    "Mời Quý khách ghé thăm gian hàng Medinova để tìm hiểu thêm ạ.",
+
+    "Xin chào Quý khách. Em là robot lễ tân của Medinova Switzerland. "
+    "Chúc Quý khách một ngày làm việc thật nhiều kết nối.",
+
+    "Kính chào Quý khách. Chào mừng Quý khách đến với gian hàng Medinova. "
+    "Em có thể giới thiệu về Fluomizin và Gynoflor khi Quý khách ghé qua ạ.",
+
+    "Xin kính chào Quý khách. Cảm ơn Quý khách đã quan tâm tới Medinova. "
+    "Mời Quý khách chạm vào màn hình của em bất cứ lúc nào để trò chuyện.",
+]
+
+# Câu đọc khi robot dừng nghỉ ở mỗi điểm, trước khi đi tiếp.
+DU_HANH_CAU_DIEM = (
+    "Mời Quý khách ghé gian hàng Medinova. Em xin phép đi tiếp một vòng nữa ạ."
+)
+
+if len(DU_HANH_CAU_CHAO) < len(DU_HANH_DIEM):
+    raise SystemExit(
+        "Có %d điểm du hành mà chỉ %d câu chào — robot sẽ lặp lại câu ngay trong "
+        "một vòng. Viết đủ mỗi điểm một câu." % (len(DU_HANH_DIEM), len(DU_HANH_CAU_CHAO)))
+
+CHU_SO_TAM = re.compile(r"\d")
+for c in DU_HANH_CAU_CHAO + [DU_HANH_CAU_DIEM]:
+    if CHU_SO_TAM.search(c):
+        raise SystemExit("Câu chào du hành còn CHỮ SỐ, robot sẽ đọc sai: %r" % c)
+
 du_lieu = {
     "su_kien": "Sự kiện Medinova",
     "khach_hang": "Medinova Switzerland",
@@ -207,6 +265,11 @@ du_lieu = {
     ],
     "bi_danh": BI_DANH,
     "goi_y": GOI_Y,
+    "du_hanh": {
+        "diem": DU_HANH_DIEM,
+        "cau_chao": DU_HANH_CAU_CHAO,
+        "cau_diem": DU_HANH_CAU_DIEM,
+    },
     "hoi_dap": hoi_dap,
 }
 

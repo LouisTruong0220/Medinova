@@ -185,6 +185,48 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   border:.12rem solid var(--vien);font-size:1.02rem;line-height:1.3;transition:.15s}
 .ds-luoi button:hover{border-color:var(--xanh);background:var(--xanh-nhat)}
 
+/* ═══════════ 4. MÀN DU HÀNH ═══════════
+   Robot đi vòng qua năm điểm, màn hình chiếu biểu cảm. Nền ĐEN TUYỀN trùng nền
+   video nên viền letterbox (clip 1280×720 trên màn 1920×1080) không lộ.
+   Hai thẻ <video> chồng nhau thay phiên: thẻ đang phát mang lớp .tren, thẻ kia âm
+   thầm nạp clip kế — chuyển clip không chớp đen. */
+#mh-duhanh{background:#000}
+.bc{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;
+  background:#000;opacity:0;transition:opacity .14s linear;pointer-events:none}
+.bc.tren{opacity:1}
+.dh-chu{position:absolute;left:0;right:0;bottom:0;z-index:2;color:#fff;
+  padding:2rem 2.5rem 1.6rem;
+  background:linear-gradient(to top,rgba(6,18,48,.93) 55%,rgba(6,18,48,0))}
+.dh-nhan{display:inline-block;padding:.4rem 1.2rem;border-radius:2rem;
+  background:var(--xanh-tuoi);font-size:1rem;font-weight:700;letter-spacing:.06rem}
+.dh-chu h2{font-size:2.4rem;font-weight:800;margin-top:.7rem;line-height:1.15}
+.dh-tin{font-size:1.2rem;opacity:.86;margin-top:.4rem;min-height:1.6rem}
+.dh-nut{display:flex;gap:.8rem;margin-top:1.2rem}
+.dh-nut button{padding:.95rem 1.7rem;border-radius:3rem;font-size:1.15rem;font-weight:700;
+  background:rgba(255,255,255,.16);border:.12rem solid rgba(255,255,255,.42);color:#fff}
+.dh-nut button:hover{background:rgba(255,255,255,.3)}
+.dh-nut button.dung{background:var(--hong);border-color:var(--hong)}
+/* Chuỗi trạm ở góc trên: đang ở chặng thứ mấy trong năm chặng */
+.dh-tram{position:absolute;top:1.6rem;left:2.5rem;z-index:2;display:flex;gap:.6rem;
+  align-items:center}
+.dh-tram i{width:1rem;height:1rem;border-radius:50%;display:block;
+  background:rgba(255,255,255,.32);transition:.25s}
+.dh-tram i.qua{background:rgba(255,255,255,.72)}
+.dh-tram i.dang{background:var(--hong);transform:scale(1.45)}
+
+/* ═══════════ Hộp xác nhận ═══════════
+   Dùng chung lớp .lop-phu với bảng câu hỏi. Vì sao du hành phải xác nhận mà mấy
+   nút kia thì không: bấm nhầm nút này là robot RỜI GIAN HÀNG và đi mất, giữa lúc
+   có thể đang có khách đứng hỏi. Một cú chạm thêm là đủ chặn. */
+.hop-hoi{background:var(--the);border-radius:1.5rem;padding:2rem 2.2rem;width:46rem;
+  max-width:100%;box-shadow:var(--bong-cao);display:flex;flex-direction:column;gap:1rem}
+.hop-hoi b{font-size:1.7rem}
+.hop-hoi p{font-size:1.2rem;color:var(--chu-nhat);line-height:1.5}
+.hop-hoi .hang{display:flex;gap:.8rem;margin-top:.4rem}
+.hop-hoi .hang button{flex:1;padding:1rem;border-radius:1rem;font-size:1.2rem;font-weight:700;
+  border:.14rem solid var(--vien);background:var(--nen)}
+.hop-hoi .hang button.chinh{background:var(--xanh);border-color:var(--xanh);color:#fff}
+
 /* ═══════════ Cảnh báo ═══════════ */
 .canh-bao{position:absolute;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:40;
   background:var(--xanh-dam);color:#fff;padding:.85rem 1.6rem;border-radius:2rem;
@@ -223,6 +265,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <span class="dau-sao">✛</span>
     <div class="ten"><b id="dau-ten">medinova</b><span id="dau-phu"></span></div>
     <button class="nut-dau" onclick="moDanhSach()">☰ <span>Câu hỏi thường gặp</span></button>
+    <button class="nut-dau" onclick="hoiDuHanh()">🚶 <span>Du hành</span></button>
     <button class="nut-dau" onclick="doiCoLon()">🔠 <span id="nhan-co-chu">Chữ to hơn</span></button>
     <button class="nut-dau" onclick="ketThuc()">✕ Kết thúc</button>
   </div>
@@ -260,6 +303,37 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
       <button onclick="dongDanhSach()">✕ Đóng</button>
     </div>
     <div class="ds-cuon" id="ds-cuon"></div>
+  </div>
+</div>
+
+<!-- ══════════ 4. MÀN DU HÀNH ══════════
+     Robot đi vòng tròn không dừng qua năm điểm, vừa đi vừa đọc câu chào mừng.
+     Đây là chế độ CHỈ CÓ APP NÓI: micro đóng, AI của hãng không được mở miệng —
+     xem chốt `dangChoNghe` trong MainApplication.kt. -->
+<div class="man-hinh" id="mh-duhanh">
+  <video class="bc" id="bc-a" muted playsinline preload="auto"></video>
+  <video class="bc" id="bc-b" muted playsinline preload="auto"></video>
+  <div class="dh-tram" id="dh-tram"></div>
+  <div class="dh-chu">
+    <span class="dh-nhan">🚶 CHẾ ĐỘ DU HÀNH</span>
+    <h2 id="dh-tieu-de">Đang chuẩn bị…</h2>
+    <div class="dh-tin" id="dh-tin"></div>
+    <div class="dh-nut">
+      <button class="dung" onclick="dungDuHanh()">■ Dừng, về gian hàng</button>
+      <button onclick="boQuaChang()">⏭ Sang điểm tiếp theo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ Hộp xác nhận trước khi robot rời gian hàng ══════════ -->
+<div class="lop-phu" id="phu-hoi" onclick="if(event.target===this)dongHoiDuHanh()">
+  <div class="hop-hoi">
+    <b>Cho robot đi du hành?</b>
+    <p id="hoi-mo"></p>
+    <div class="hang">
+      <button onclick="dongHoiDuHanh()">Không, ở lại gian hàng</button>
+      <button class="chinh" onclick="dongHoiDuHanh(); moDuHanh();">Bắt đầu du hành</button>
+    </div>
   </div>
 </div>
 
@@ -491,9 +565,19 @@ function coMicRobot(){
 }
 
 function ve(id){
+  /* ⚠ RANH GIỚI CỦA TIẾNG NÓI VÀ CỦA MIC — anh Trường chốt 27/08/2026.
+     Đổi màn là CẮT TIẾNG NGAY và ĐÓNG MIC NGAY, không đợi đọc nốt câu, không đợi
+     hết giờ. Không có hai dòng này thì bấm "Kết thúc" xong robot vẫn còn nói lải
+     nhải một câu về liều thuốc trước mặt người khách tiếp theo. */
+  if(id !== manDang) dungDoc();
+  if(id !== 'mh-chat' && micMo) dongMic();
+
   document.querySelectorAll('.man-hinh').forEach(e => e.classList.toggle('hien', e.id === id));
   manDang = id;
   if(id === 'mh-cho') batTrinhChieu(); else dungTrinhChieu();
+  /* Chỉ cho video chạy ở đúng màn đang hiện. Để nó chạy ngầm dưới màn khác thì máy
+     vẫn giải mã ba mươi hình mỗi giây suốt buổi — nóng máy, tốn pin. */
+  if(id === 'mh-duhanh') mayVui.bat(); else mayVui.dung();
 }
 
 /* ── Màn chờ: trình chiếu ba tấm banner ── */
@@ -524,6 +608,67 @@ function batTrinhChieu(){
 for(let i = 1; i < ANH_CHO.length; i++){ const a = new Image(); a.src = ANH_CHO[i]; }
 function dungTrinhChieu(){ if(henAnh){ clearInterval(henAnh); henAnh = null; } }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   Máy phát biểu cảm — hai thẻ <video> luân phiên.
+
+   Chỉ dùng ở màn DU HÀNH. Màn chờ vẫn chiếu ba banner Medinova, màn trò chuyện
+   vẫn là ảnh đại sứ — anh Trường chốt giữ nguyên giao diện đó.
+
+   Ba lớp chống đứng hình: sự kiện 'ended', sự kiện 'error', và vòng canh gác hai
+   giây soi xem đồng hồ video có nhích không. WebView robot thỉnh thoảng nuốt mất
+   'ended' rồi để nguyên khung cuối — đứng chết mà không báo lỗi gì.
+
+   ⚠ Video phải là H.264 KHÔNG TIẾNG. Bản hãng gửi là HEVC 1920×1080 có tiếng:
+     WebView không giải mã được HEVC (màn hình đen im lìm, không lỗi), và tiếng
+     trong clip sẽ chồng lên câu chào mừng robot đang đọc. Đã chuyển sẵn — xem
+     bieu-cam/NGUON.md. dung-app.py có cổng kiểm codec.
+   ═══════════════════════════════════════════════════════════════════════ */
+const BIEU_CAM_VUI = ['vui_01', 'vui_02', 'vui_03'];
+
+function mayBieuCam(idA, idB, ds){
+  const vA = $('#' + idA), vB = $('#' + idB);
+  let dang = vA, cho = vB, hang = [], chay = false, canhGac = null, mocGio = -1, lanIm = 0, lanDau = true;
+
+  function xao(a){ a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function ke(){ if(!hang.length) hang = ds.length > 1 ? xao(ds) : ds.slice(); return hang.shift(); }
+  function nap(v){
+    let ten;
+    if(lanDau){ ten = ds[0]; lanDau = false; hang = ds.length > 1 ? xao(ds.slice(1)) : []; }
+    else ten = ke();
+    v.src = 'bieu-cam/' + ten + '.mp4'; v.load();
+  }
+  function doi(){
+    if(!chay) return;
+    const cu = dang; dang = cho; cho = cu;
+    dang.classList.add('tren'); cho.classList.remove('tren');
+    try{ dang.currentTime = 0; }catch(e){}
+    const p = dang.play(); if(p && p.catch) p.catch(()=>{});
+    nap(cho); mocGio = -1; lanIm = 0;
+  }
+  [vA, vB].forEach(v => {
+    v.addEventListener('ended', () => { if(v === dang) doi(); });
+    v.addEventListener('error', () => { if(v === dang) doi(); else nap(v); });
+  });
+  function soi(){
+    if(!chay) return;
+    if(dang.paused){ const p = dang.play(); if(p && p.catch) p.catch(()=>{}); }
+    if(dang.currentTime === mocGio){ if(++lanIm >= 2) doi(); }
+    else { mocGio = dang.currentTime; lanIm = 0; }
+  }
+  return {
+    bat(){
+      if(chay) return;
+      chay = true;
+      if(!dang.src){ nap(dang); nap(cho); }
+      dang.classList.add('tren');
+      const p = dang.play(); if(p && p.catch) p.catch(()=>{});
+      clearInterval(canhGac); canhGac = setInterval(soi, 2000);
+    },
+    dung(){ chay = false; clearInterval(canhGac); try{ vA.pause(); vB.pause(); }catch(e){} }
+  };
+}
+const mayVui = mayBieuCam('bc-a', 'bc-b', BIEU_CAM_VUI);
+
 /* ── Vào / ra màn trò chuyện ── */
 function moChat(){
   if(manDang === 'mh-chat') return;
@@ -537,33 +682,221 @@ function moChat(){
   doc(D.loi_chao);
   keManHinhChoAI();
   hoanVang();
-  /* Mic tự mở ngay: mục đích của app này là NÓI CHUYỆN. Bắt khách bấm thêm một
-     nút micro là mất phần lớn người ngại chạm máy lạ. Mic chỉ mở ở màn này, về
-     màn chờ là đóng — xem veManCho(). */
-  if(coMicRobot() && !micMo) batTatMic();
+  /* Mic tự mở: mục đích của app này là NÓI CHUYỆN. Bắt khách bấm thêm một nút
+     micro là mất phần lớn người ngại chạm máy lạ. Mic CHỈ mở ở màn này; rời màn
+     là đóng ngay — xem ve().
+     ⚠ moMic() tự chờ 1,4 giây cho robot đọc xong câu chào rồi mới thật sự mở.
+     Mở ngay lúc này thì chính luồng chữ TTS của câu chào sẽ đóng lại cửa sổ nghe
+     vừa mở, và robot điếc suốt lượt khách đó. */
+  if(coMicRobot() && !micMo) moMic();
 }
 
+/**
+ * Khách bấm "Kết thúc": đọc lời kết của Medinova rồi về màn chờ.
+ * Về NGAY KHI ĐỌC XONG chứ không đếm giờ cứng — lời kết dài ngắn tuỳ bản tài liệu
+ * hãng gửi, đặt cứng 3,2 giây là hoặc cắt ngang lời cảm ơn, hoặc để màn hình đứng
+ * trơ mấy giây sau khi robot đã im. Có đường lui 8 giây phòng khi bộ đọc không
+ * bắn về sự kiện "đọc xong".
+ */
 function ketThuc(){
   themBong('robot', D.loi_ket);
-  doc(D.loi_ket);
-  setTimeout(veManCho, 3200);
+  let daVe = false;
+  const roiDi = () => { if(daVe) return; daVe = true; veManCho(); };
+  doc(D.loi_ket, roiDi);
+  setTimeout(roiDi, 8000);
 }
 
 function veManCho(){
-  if(micMo) batTatMic();
-  dungDoc();
+  dungDuHanhNgam();
   try{ if(coCau() && CAU.xoaNguCanh) CAU.xoaNguCanh(); }catch(e){}
   xoaHoiThoai();
   chonSP(null);
-  ve('mh-cho');
+  ve('mh-cho');           /* ve() tự cắt tiếng và đóng mic */
   huyVang();
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CHẾ ĐỘ DU HÀNH
+
+   Robot rời gian hàng, đi vòng tròn KHÔNG DỪNG qua năm điểm Diem 1..Diem 5,
+   vừa đi vừa đọc câu chào mừng. Tới mỗi điểm thì đọc thêm một câu, nghỉ vài
+   giây, rồi đi tiếp sang điểm sau; hết điểm thứ năm thì quay lại điểm một.
+
+   ⚠ Trong suốt chế độ này MIC ĐÓNG và AI KHÔNG ĐƯỢC MỞ MIỆNG. Robot đang đi
+     giữa lối đi đông người: nghe tự do nghĩa là nó bắt lời người qua đường rồi
+     trả lời chen vào giữa câu chào của chính nó. Chốt nằm ở hai chỗ —
+     `ve()` đóng mic khi rời màn trò chuyện, và `dangChoNghe` bên Kotlin bỏ mọi
+     câu ASR nghe được ngoài màn trò chuyện.
+   ═══════════════════════════════════════════════════════════════════════ */
+let dsChang = [], chang = 0, dangDiChuyen = false, henChang = null;
+
+function lyDoChuaDiDuoc(){
+  if(!coCau() || typeof CAU.diToiDiem !== 'function')
+    return 'Bản chạy trên máy tính không điều khiển được robot — chế độ du hành sẽ chạy giả lập.';
+  try{ return CAU.lyDoChuaSanSang() || ''; }catch(e){ return ''; }
+}
+
+function hoiDuHanh(){
+  const ds = (D.du_hanh && D.du_hanh.diem) || [];
+  const vuong = lyDoChuaDiDuoc();
+  $('#hoi-mo').textContent =
+    'Robot sẽ rời gian hàng và đi một vòng qua ' + ds.length + ' điểm, vừa đi vừa chào mừng ' +
+    'Quý khách. Trong lúc đó robot KHÔNG trả lời câu hỏi. Bấm "Dừng" bất cứ lúc nào để robot ' +
+    'quay lại.' + (vuong ? '\n\n⚠ ' + vuong : '');
+  $('#phu-hoi').classList.add('hien');
+  hoanVang();
+}
+function dongHoiDuHanh(){ $('#phu-hoi').classList.remove('hien'); }
+
+function moDuHanh(){
+  const ds = (D.du_hanh && D.du_hanh.diem) || [];
+  if(!ds.length){ baoLoi('Chưa cấu hình điểm du hành.'); return; }
+  dsChang = ds.slice();
+  chang = 0;
+  ve('mh-duhanh');        /* ve() tự đóng mic và cắt tiếng câu chào đang đọc dở */
+  diChang();
+}
+
+function veTram(){
+  $('#dh-tram').innerHTML = dsChang.map((_, i) =>
+    '<i class="' + (i < chang ? 'qua' : (i === chang ? 'dang' : '')) + '"></i>').join('');
+}
+
+function diChang(){
+  if(manDang !== 'mh-duhanh') return;
+  const d = dsChang[chang];
+  veTram();
+  $('#dh-tieu-de').textContent = 'Đang đi tới ' + d.ten;
+  $('#dh-tin').textContent = 'Điểm bản đồ: ' + d.diem_ban_do;
+  /* Đọc câu chào NGAY LÚC BẮT ĐẦU ĐI — đây là việc chính của cả chế độ này.
+     Mỗi chặng một câu khác nhau, để người đứng gần không nghe lặp cùng một câu. */
+  const cs = (D.du_hanh.cau_chao) || [];
+  if(cs.length) doc(cs[chang % cs.length]);
+  goiDiChuyen(d.diem_ban_do);
+}
+
+function goiDiChuyen(tenDiem){
+  dangDiChuyen = true;
+  clearTimeout(henChang);
+  if(coCau() && typeof CAU.diToiDiem === 'function'){
+    try{ CAU.diToiDiem(tenDiem); return; }
+    catch(e){ dangDiChuyen = false; baoLoi('Không gọi được lệnh đi.'); return; }
+  }
+  /* Trên máy tính: giả bộ đi mất 2,5 giây để thử được trọn vòng. */
+  henChang = setTimeout(() => window.baoDiChuyen('toi-noi', ''), 2500);
+}
+
+function toiNoi(){
+  if(manDang !== 'mh-duhanh') return;
+  const d = dsChang[chang];
+  $('#dh-tieu-de').textContent = 'Đã tới ' + d.ten;
+  $('#dh-tin').textContent = 'Nghỉ một chút rồi robot đi tiếp.';
+  doc(D.du_hanh.cau_diem || '', () => {
+    clearTimeout(henChang);
+    henChang = setTimeout(() => {
+      if(manDang !== 'mh-duhanh') return;
+      chang = (chang + 1) % dsChang.length;     /* hết điểm cuối thì quay vòng */
+      diChang();
+    }, 4000);
+  });
+}
+
+/**
+ * Dừng bánh xe. Gọi VÔ ĐIỀU KIỆN, không hỏi cờ `dangDiChuyen` trước.
+ *
+ * ⚠ Đây là chỗ đã sai một lần và bộ thử bắt được. Bản đầu chỉ gọi khi
+ *   `dangDiChuyen === true`. Nhưng cờ đó bị đặt về false ngay lúc nhận báo LỖI,
+ *   mà báo lỗi không có nghĩa là bánh xe đã dừng — `STATUS_NAVI_GLOBAL_PATH_FAILED`
+ *   bắn về trong lúc robot vẫn đang lăn. Người trực bấm "Dừng" mà app im lặng bỏ
+ *   qua vì tưởng robot đứng yên rồi, thế là robot đi mất.
+ *   `stopNavigation` gọi thừa thì vô hại; gọi thiếu thì mất robot.
+ */
+function dungBanhXe(){
+  try{ if(coCau() && CAU.dungDiChuyen) CAU.dungDiChuyen(); }catch(e){}
+  dangDiChuyen = false;
+}
+
+function boQuaChang(){
+  if(manDang !== 'mh-duhanh') return;
+  clearTimeout(henChang);
+  dungBanhXe();
+  dungDoc();                                    /* ngắt câu chào đang đọc dở */
+  chang = (chang + 1) % dsChang.length;
+  diChang();
+}
+
+/* Dọn dẹp mà KHÔNG đổi màn hình — dùng khi về màn chờ hoặc khi thoát app. */
+function dungDuHanhNgam(){
+  clearTimeout(henChang); henChang = null;
+  dungBanhXe();
+  dsChang = []; chang = 0;
+}
+/**
+ * Bấm "Dừng, về gian hàng" — hoặc nút Back cứng của robot.
+ *
+ * Quay lại màn Trò chuyện và MỞ LẠI MIC. Không mở lại thì robot vừa về tới nơi đã
+ * câm: khách đứng nói mà nó không đáp, người trực phải mò ra nút micro. Mic là thứ
+ * app này sống bằng, nên trạng thái mặc định của màn Trò chuyện là mic mở.
+ * moMic() tự chờ 1,4 giây cho robot nín hẳn rồi mới thật sự mở.
+ */
+function dungDuHanh(){
+  dungDuHanhNgam();
+  ve('mh-chat');
+  if(coMicRobot() && !micMo) moMic();
+  hoanVang();
+}
+
+/* Kotlin báo diễn biến: bat-dau · dang-di · toi-noi · loi · da-dung */
+window.baoDiChuyen = function(trangThai, loiNhan){
+  if(manDang !== 'mh-duhanh'){ dangDiChuyen = false; return; }
+  if(trangThai === 'bat-dau'){ dangDiChuyen = true; return; }
+  if(trangThai === 'dang-di'){ if(loiNhan) $('#dh-tin').textContent = loiNhan; return; }
+
+  dangDiChuyen = false;
+  if(trangThai === 'toi-noi'){ toiNoi(); return; }
+  if(trangThai === 'da-dung') return;
+
+  /* Lỗi. KHÔNG bỏ cuộc cả chế độ — thử điểm kế tiếp. Một điểm bị chắn không có
+     nghĩa là bốn điểm kia cũng chắn, mà robot đứng chết giữa lối đi thì người
+     trực gian hàng phải chạy ra tìm. Chỉ hiện chữ, không đọc thành tiếng: câu
+     chào đang đọc dở, chen một câu báo lỗi vào giữa là hỏng cả. */
+  $('#dh-tin').textContent = (loiNhan || 'Chưa đi được tới điểm này.') + ' Robot thử điểm tiếp theo.';
+  clearTimeout(henChang);
+  henChang = setTimeout(() => {
+    if(manDang !== 'mh-duhanh') return;
+    chang = (chang + 1) % dsChang.length;
+    diChang();
+  }, 4000);
+};
+
+/* Tự kiểm lúc lắp đặt — DevTools: CAU.kiemTraBanDo() */
+window.baoTinhTrangBanDo = function(json){
+  try{ console.log('Bản đồ robot:', json); baoLoi('Bản đồ: ' + json); }catch(e){}
+};
 
 /* Vắng khách thì tự về màn chờ. Không có cái này thì cuộc hội thoại của người
    trước còn nguyên trên màn hình khi người sau bước tới. */
 function hoanVang(){
   huyVang();
-  henVang = setTimeout(veManCho, GIAY_VANG_KHACH * 1000);
+  henVang = setTimeout(hetVang, GIAY_VANG_KHACH * 1000);
+}
+/**
+ * Hết giờ vắng khách — nhưng CHƯA CHẮC đã được về màn chờ.
+ *
+ * Ba việc không được cắt ngang, cả ba đều xảy ra thật:
+ *   · robot đang đi du hành — vòng chạy liên tục, không có "khách" để mà vắng.
+ *     Không có chốt này thì đúng chín mươi giây sau khi bấm Du hành là robot
+ *     đứng khựng giữa lối đi và màn hình nhảy về banner.
+ *   · robot đang đọc dở một câu
+ *   · robot đang trên đường tới một điểm
+ * Gặp một trong ba thì hoãn ba mươi giây rồi hỏi lại.
+ */
+function hetVang(){
+  if(manDang === 'mh-duhanh' || dangDoc || dangDiChuyen){
+    henVang = setTimeout(hetVang, 30000);
+    return;
+  }
+  veManCho();
 }
 function huyVang(){ if(henVang){ clearTimeout(henVang); henVang = null; } }
 
@@ -660,6 +993,13 @@ function guiChat(){
  *  hiện lên qua window.nhanLoiNoi, nên ở đây chỉ thêm bong bóng cho hai đường kia. */
 function hoiNgay(cau){
   hoanVang();
+  /* ⚠ CẮT NGAY TẠI ĐÂY, đừng đợi Kotlin cắt hộ.
+     TraLoi.hoi() bên Kotlin cũng cắt, nhưng nó nằm sau một chuyến qua cầu
+     JavaScript → Android rồi mới sang luồng phụ. Khách bấm nút gợi ý thứ hai mà
+     robot còn đọc dở câu thứ nhất thì phải nghe thêm vài trăm mili giây câu cũ
+     nữa — đủ để thấy máy đờ. Cắt ở đây là cắt ngay lúc ngón tay rời màn hình.
+     Truyền `true` để giữ lại hàm gọi-khi-đọc-xong của câu đang thay. */
+  dungDoc(true);
   themBong('nguoi', cau);
   $('#chat-trang-thai').textContent = 'Em đang tra trong tài liệu…';
   if(coCau() && typeof CAU.hoiRobot === 'function'){
@@ -731,9 +1071,29 @@ function chanNoiBo(cau){
 }
 
 /* ══ HET CHAN ══ */
-/* ── Đọc thành tiếng ── */
-function doc(t){
-  if(!t) return;
+/* ═══════════════════════════════════════════════════════════════════════
+   ĐỌC THÀNH TIẾNG
+
+   Ba luật anh Trường chốt 27/08/2026, cả ba đều nằm ở đây:
+     ① chỉ phát tiếng trong đúng chế độ đang chạy
+     ② thoát ra khỏi chế độ là DỪNG GIỌNG NGAY, không đọc nốt câu
+     ③ chuyển sang câu mới là NGẮT câu cũ ngay, không xếp hàng đợi
+
+   Luật ③ quan trọng hơn vẻ ngoài của nó: `SkillApi.playText` XẾP HÀNG. Không cắt
+   trước thì khách bấm nút gợi ý thứ hai sẽ phải đứng nghe hết câu trả lời thứ
+   nhất — mà câu trả lời ở app này thường dài hai ba câu về liều lượng.
+   Luật ② cũng vậy: bấm "Kết thúc" xong robot còn nói lải nhải chuyện thuốc trước
+   mặt người khách tiếp theo là hỏng.
+   Cả ba đều được ép thêm một lần nữa bên Kotlin (TraLoi.hoi, MainApplication.tuDoc,
+   Cau.dungDoc) — đây là tầng thứ hai, không phải tầng duy nhất.
+   ═══════════════════════════════════════════════════════════════════════ */
+let dangDoc = false, khiDocXong = null;
+
+function doc(t, xong){
+  if(!t){ if(xong) xong(); return; }
+  khiDocXong = xong || null;
+  dungDoc(true);              /* ③ cắt câu cũ TRƯỚC, giữ lại hàm gọi khi xong */
+  dangDoc = true;
   datTrangThaiMic('doc');
   if(coCau() && typeof CAU.doc === 'function'){ try{ CAU.doc(t); return; }catch(e){} }
   // Máy tính: mượn giọng của trình duyệt cho dễ thử. Trên robot không bao giờ tới đây.
@@ -742,38 +1102,99 @@ function doc(t){
       const u = new SpeechSynthesisUtterance(t);
       u.lang = 'vi-VN'; u.rate = 0.98;
       u.onend = window.robotDocXong; u.onerror = window.robotDocXong;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    }
-  }catch(e){}
+      speechSynthesis.speak(u);
+    } else window.robotDocXong();
+  }catch(e){ window.robotDocXong(); }
 }
-function dungDoc(){
+
+/** @param giuCau true = đang thay câu này bằng câu khác, đừng vứt hàm khiDocXong */
+function dungDoc(giuCau){
+  dangDoc = false;
+  if(!giuCau) khiDocXong = null;
+  /* CAU.dungDoc cắt CẢ HAI đường: SkillApi (app tự đọc) và AgentCore (AgentOS tự
+     đáp). Cắt một đường thôi thì có lúc bấm Kết thúc mà robot vẫn nói nốt. */
   if(coCau() && typeof CAU.dungDoc === 'function'){ try{ CAU.dungDoc(); }catch(e){} }
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
-  window.robotDocXong();
 }
-window.robotDocXong = function(){ datTrangThaiMic(micMo ? 'nghe' : ''); };
+
+window.robotDocXong = function(){
+  dangDoc = false;
+  const f = khiDocXong; khiDocXong = null;
+  if(f) try{ f(); }catch(e){}
+  datTrangThaiMic(micMo ? 'nghe' : '');
+
+  /* ② MỞ LẠI CỬA SỔ NGHE sau khi robot trả lời xong.
+     AgentService ĐÓNG cửa sổ nghe mỗi lần robot cất tiếng (log máy thật:
+     `onAIResponseReceived: closed question listening window`), sau đó mọi câu bị
+     `过滤VAD数据`. Không mở lại thì khách chỉ hỏi được ĐÚNG MỘT CÂU rồi robot điếc. */
+  if(manDang === 'mh-chat' && micMo) moMic();
+};
 
 function datTrangThaiMic(tt){
   const o = $('#tt-mic');
   o.classList.remove('nghe', 'doc');
   if(tt) o.classList.add(tt);
   $('#tt-mic-chu').textContent =
+    tt === 'cho' ? 'Chờ em nín đã, rồi mời Quý khách nói…' :
     tt === 'nghe' ? 'Em đang nghe Quý khách…' :
     tt === 'doc' ? 'Em đang trả lời…' :
     (coMicRobot() ? 'Bấm nút micro rồi nói, hoặc gõ câu hỏi' : 'Gõ câu hỏi rồi bấm Gửi');
 }
 
-/* ── Micro ── */
-function capNhatMic(){
-  $('#nut-mic').classList.toggle('co', coMicRobot());
-  datTrangThaiMic(micMo ? 'nghe' : '');
-}
-function batTatMic(){
+/* ═══════════════════════════════════════════════════════════════════════
+   MICRO — và cái bẫy "robot chỉ nghe được đúng một câu"
+
+   Robot ĐÓNG CỬA SỔ NGHE ngay khi chính nó cất tiếng. Chuỗi hỏng đo được trên
+   máy thật 26/08/2026:
+     khách chạm vào màn hình giữa lúc robot còn đọc dở câu chào
+       → app cắt tiếng và mở mic ngay
+       → nhưng luồng chữ TTS còn chảy thêm ~0,5 giây nữa
+       → chính luồng đó đóng cửa sổ nghe vừa mở
+       → `onASRResult` không chạy lần nào, app đứng im, KHÔNG một dòng lỗi.
+
+   Hai việc phải làm, thiếu một là mic vẫn câm:
+     ① mở mic TRỄ, đợi luồng chữ TTS chảy hết   ← ở đây
+     ② mở LẠI cửa sổ nghe sau MỖI lần robot trả lời xong  ← ở robotDocXong
+   ═══════════════════════════════════════════════════════════════════════ */
+const CHO_NIN = 1400;         /* ms — đo được ~500ms, để dư gấp đôi cho chắc */
+let henMoMic = null;
+
+function moMic(){
   if(!coMicRobot()) return;
-  micMo = !micMo;
-  try{ micMo ? CAU.batMic() : CAU.tatMic(); }catch(e){ micMo = false; }
-  $('#nut-mic').classList.toggle('dang-nghe', micMo);
-  datTrangThaiMic(micMo ? 'nghe' : '');
+  clearTimeout(henMoMic);
+  datTrangThaiMic('cho');
+  henMoMic = setTimeout(function(){
+    if(manDang !== 'mh-chat') return;      /* khách đã rời màn này rồi */
+    try{ CAU.batMic(); micMo = true; }catch(e){ micMo = false; return; }
+    $('#nut-mic').classList.add('dang-nghe');
+    datTrangThaiMic('nghe');
+  }, CHO_NIN);
+}
+
+function dongMic(){
+  clearTimeout(henMoMic);
+  micMo = false;
+  try{ if(coCau() && CAU.tatMic) CAU.tatMic(); }catch(e){}
+  $('#nut-mic').classList.remove('dang-nghe');
+  datTrangThaiMic('');
+}
+
+function batTatMic(){ micMo ? dongMic() : moMic(); }
+
+/** Mic của MÁY có đang bị tắt ở cài đặt hãng không — khác hẳn mic của app.
+ *  `AgentCore.isMicrophoneMuted = false` KHÔNG bật được công tắc đó; app chỉ báo
+ *  để người trực bấm nút "Bật microphone" trên dải trạng thái của hãng. */
+function micMayBiTat(){
+  try{ return coCau() && JSON.parse(CAU.thongTinAI()).micMayBiTat === true; }
+  catch(e){ return false; }
+}
+
+function capNhatMic(){
+  const co = coMicRobot() && !micMayBiTat();
+  $('#nut-mic').classList.toggle('co', co);
+  if(!co && micMayBiTat())
+    $('#tt-mic-chu').textContent = 'Micro đang tắt ở cài đặt máy — bấm "Bật microphone" ở đỉnh màn hình';
+  else datTrangThaiMic(micMo ? 'nghe' : '');
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -861,7 +1282,7 @@ window.layCauDoc = function(id){
 window.baoAISanSang = function(sanSang){
   console.log('AI sẵn sàng:', sanSang);
   capNhatMic();
-  if(sanSang && manDang === 'mh-chat' && !micMo) batTatMic();
+  if(sanSang && manDang === 'mh-chat' && !micMo) moMic();
 };
 
 /* Kể cho mô hình biết màn hình đang hiện gì. Đây CHỈ là mô tả màn hình, KHÔNG
@@ -919,7 +1340,9 @@ document.addEventListener('keydown', e => {
 /* Nút Back cứng của robot gọi vào đây. Trả '1' = app đã tự xử lý, đừng thoát.
    Chỉ khi đang đứng ở màn chờ mới cho thoát hẳn ra RobotOS Home. */
 window.luiHeThong = function(){
+  if($('#phu-hoi').classList.contains('hien')){ dongHoiDuHanh(); return '1'; }
   if($('#phu-ds').classList.contains('hien')){ dongDanhSach(); return '1'; }
+  if(manDang === 'mh-duhanh'){ dungDuHanh(); return '1'; }
   if(manDang === 'mh-chat'){ veManCho(); return '1'; }
   return '0';
 };

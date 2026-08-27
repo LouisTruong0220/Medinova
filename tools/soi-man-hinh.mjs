@@ -55,15 +55,27 @@ const BUOC_CHINH = [
   ['12-danh-sach', 'Toan bo 37 cau hoi', () => moDanhSach(), 400],
   ['13-chu-to', 'Bam "Chu to hon" — cho nguoi lon tuoi',
    () => { dongDanhSach(); doiCoLon(); }, 400],
-  ['14-ket-thuc', 'Bam Ket thuc -> doc loi ket roi ve man cho',
-   () => { doiCoLon(); ketThuc(); }, 600],
+  ['14-hoi-du-hanh', 'Bam "Du hanh" -> hop xac nhan truoc khi robot roi gian hang',
+   () => { doiCoLon(); hoiDuHanh(); }, 400],
+  ['15-ket-thuc', 'Bam Ket thuc -> doc loi ket roi ve man cho',
+   () => { dongHoiDuHanh(); ketThuc(); }, 600],
 ];
 
 const BUOC_THU = [
   ['20-thu-co-mic', 'BAN THU: nut micro HIEN (agentSanSang=true)', () => moChat(), 600],
-  ['21-thu-dang-nghe', 'BAN THU: dang nghe — vong tron hong', null, 300],
+  ['21-thu-dang-nghe', 'BAN THU: dang nghe — vong tron hong', null, 1600],
   ['22-thu-qua-tralooi', 'BAN THU: cau hoi di qua CAU.hoiRobot nhu tren robot',
    () => hoiNgay('gynoflor có cần để tủ lạnh không'), 1200],
+  /* Bốn màn du hành. Chỉ thử được ở bản có giả lập — bản demo trần không có
+     CAU.diToiDiem nên chặng nào cũng đứng ở "đang đi". */
+  ['23-duhanh-chang-1', 'DU HANH: dang di toi Diem 1, doc cau chao',
+   () => moDuHanh(), 700],
+  ['24-duhanh-toi-noi', 'DU HANH: da toi Diem 1, nghi roi di tiep',
+   null, 2400],
+  ['25-duhanh-chang-2', 'DU HANH: bam "Sang diem tiep theo" -> Diem 2',
+   () => boQuaChang(), 700],
+  ['26-duhanh-loi', 'DU HANH: mot diem khong di duoc -> thu diem ke tiep, KHONG bo cuoc',
+   () => window.baoDiChuyen('loi', 'Chưa có điểm này trên bản đồ.'), 500],
 ];
 
 /* Ba thứ app CỐ Ý ẩn: nút mic (ẩn khi Agent SDK chưa bind được — bản demo trần

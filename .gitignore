@@ -15,5 +15,10 @@ android/local.properties
 # Sửa nội dung thì sửa khung-app.html + du-lieu/, chạy dung-app.py, rồi commit cả
 # file sinh ra. ĐỪNG sửa thẳng file trong demo/ hay assets/ — lần chạy sau là mất.
 
+# Ban 1.0 dinh bay isMicrophoneMuted — no TU BIT MIC CUA MAY VINH VIEN, va cong tac
+# do mot chieu, dat lai false khong bat len duoc. File van con tren may de doi chieu,
+# nhung KHONG day len kho: ky thuat vien tai nham ban do la hong mot con robot.
+apk/su-kien-medinova-v1.0.apk
+
 # Nhật ký câu hỏi kéo từ robot về — DỮ LIỆU RIÊNG TƯ CỦA KHÁCH, không đẩy lên GitHub
 nhat-ky/

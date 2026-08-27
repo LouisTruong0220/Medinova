@@ -130,8 +130,25 @@ object Cau {
         RobotHelper.doc(t) { baoDocXong() }
     }
 
+    /**
+     * Dừng đọc giữa chừng. Web gọi: CAU.dungDoc()
+     *
+     * ⚠ Phải cắt CẢ HAI đường phát tiếng, không chỉ một:
+     *   · `SkillApi.stopTTS`  — đường app tự đọc (mọi câu do app soạn đi lối này)
+     *   · `AgentCore.stopTTS` — đường của AgentOS, khi mô hình tự mở miệng
+     * Cắt một đường thôi thì có lúc bấm Kết thúc mà robot vẫn nói nốt câu, người bấm
+     * tưởng máy treo rồi bấm loạn thêm mấy nút nữa.
+     *
+     * Lớp web gọi hàm này ở ba chỗ, cả ba đều là yêu cầu của anh Trường:
+     *   · rời màn Trò chuyện          → im ngay, không đọc nốt
+     *   · trước mỗi câu đọc mới       → chuyển câu là ngắt câu cũ ngay
+     *   · dừng hoặc bỏ qua chặng du hành → không kéo câu chào sang chặng sau
+     */
     @JavascriptInterface
-    fun dungDoc() = RobotHelper.dungDoc()
+    fun dungDoc() {
+        RobotHelper.dungDoc()
+        MainApplication.dungTiengAgent()
+    }
 
     private fun baoDocXong() {
         val w = web ?: return
@@ -189,4 +206,86 @@ object Cau {
     /** Vì sao robot chưa nói được — chuỗi rỗng nghĩa là sẵn sàng. */
     @JavascriptInterface
     fun lyDoChuaSanSang(): String = RobotHelper.lyDoChuaSanSang() ?: ""
+
+    // ═══════════════════════ CHẾ ĐỘ DU HÀNH ═══════════════════════
+    //
+    // Robot rời gian hàng, đi vòng tròn qua năm điểm, vừa đi vừa đọc câu chào mừng.
+    //
+    // ⚠ CÂU CHÀO ĐỌC Ở LỚP WEB, KHÔNG đọc ở đây. Lớp web mới biết đang ở chặng thứ
+    //   mấy nên mới chọn được câu chào khác nhau cho từng chặng; nhét một câu cố
+    //   định vào đây là năm chặng nói y hệt nhau.
+
+    /**
+     * Robot đi tới một điểm trên bản đồ.
+     *
+     * ⚠ Tên điểm do LỚP WEB truyền xuống, lấy nguyên từ noi-dung.json → `du_hanh.diem`,
+     *   KHÔNG ghép chuỗi ở đây. App tra cứu thủ tục đời trước ghi cứng "Quay $so" trong
+     *   Kotlin nên mỗi lần đổi tên điểm là phải build lại APK. Ở đây đổi tên điểm chỉ
+     *   cần sửa dung-du-lieu.py rồi chạy hai script.
+     *
+     * Tên phải trùng TỪNG KÝ TỰ với điểm kỹ thuật đặt lúc quét bản đồ — không dấu
+     * tiếng Việt, đúng hoa/thường, đúng một dấu cách. Sai một ký tự là
+     * ERROR_DESTINATION_NOT_EXIST. dung-app.py có cổng kiểm chuyện này.
+     */
+    @JavascriptInterface
+    fun diToiDiem(tenDiem: String?) {
+        val diem = tenDiem.orEmpty().trim()
+        Log.d(TAG, "Du hành: xin đi tới '$diem'")
+        if (diem.isEmpty()) { baoDiChuyen("loi", "Chưa cấu hình điểm đến."); return }
+
+        val vuong = RobotHelper.lyDoChuaSanSang()
+        if (vuong != null) { baoDiChuyen("loi", vuong); return }
+
+        baoDiChuyen("bat-dau", "")
+        RobotHelper.dieuHuongToi(
+            diem,
+            khiToiNoi = { baoDiChuyen("toi-noi", "") },
+            khiLoi = { loi ->
+                // Dừng hẳn lệnh đi, không để robot kẹt ở trạng thái "đang điều hướng"
+                RobotHelper.dungDieuHuong()
+                baoDiChuyen("loi", loi)
+            },
+            /* CHỈ đẩy chữ lên màn hình. Tuyệt đối không gọi RobotHelper.doc ở đây:
+               robot đang đọc câu chào mừng, một câu "phía trước có vật cản" chen vào
+               giữa là cắt mất câu chào — đúng thứ chế độ này sinh ra để làm. */
+            khiCapNhat = { tin -> baoDiChuyen("dang-di", tin) }
+        )
+    }
+
+    /** Dừng đi giữa chừng — người bấm Dừng, hoặc bỏ qua chặng. */
+    @JavascriptInterface
+    fun dungDiChuyen() {
+        RobotHelper.dungDieuHuong()
+        baoDiChuyen("da-dung", "")
+    }
+
+    private fun baoDiChuyen(trangThai: String, loiNhan: String) {
+        val w = web ?: return
+        val js = "window.baoDiChuyen && window.baoDiChuyen(${JSONObject.quote(trangThai)}," +
+                 "${JSONObject.quote(loiNhan)})"
+        w.post { w.evaluateJavascript(js, null) }
+    }
+
+    /**
+     * Hỏi robot: bản đồ đang có những điểm nào, đã định vị chưa.
+     * Kết quả đẩy ngược lên web qua window.baoTinhTrangBanDo(json).
+     *
+     * Dùng lúc lắp đặt để biết chắc năm điểm "Diem 1".."Diem 5" đã đặt đúng tên chưa,
+     * thay vì bấm Du hành rồi ngồi đoán vì sao robot đứng im.
+     */
+    @JavascriptInterface
+    fun kiemTraBanDo() {
+        RobotHelper.daDinhVi { dinhVi ->
+            RobotHelper.layDanhSachDiem { ds ->
+                val w = web ?: return@layDanhSachDiem
+                val j = JSONObject()
+                j.put("daDinhVi", dinhVi)
+                j.put("danhSachDiem", ds ?: "")
+                Log.d(TAG, "Bản đồ: đãĐịnhVị=$dinhVi điểm=$ds")
+                val js = "window.baoTinhTrangBanDo && " +
+                         "window.baoTinhTrangBanDo(${JSONObject.quote(j.toString())})"
+                w.post { w.evaluateJavascript(js, null) }
+            }
+        }
+    }
 }

@@ -17,7 +17,7 @@ buổi không hiểu vì sao. Ảnh banner cũng đi theo đường này.
 là thứ phải hiện ra ngay giây đầu tiên. Để rời cạnh index.html, đường dẫn tương đối
 chạy giống nhau ở cả file:// trên máy tính lẫn file:///android_asset/.
 """
-import io, os, sys, json, shutil
+import io, os, re, sys, json, shutil, subprocess
 
 # Windows mặc định cp1252 -> print tiếng Việt là lỗi charmap. Ép UTF-8 cho stdout.
 try:
@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KHUNG = os.path.join(HERE, "khung-app.html")
 DULIEU = os.path.join(HERE, "du-lieu", "noi-dung.json")
 ANH = os.path.join(HERE, "anh-man-cho")
+BIEUCAM = os.path.join(HERE, "bieu-cam")
 DEMO = os.path.join(HERE, "demo")
 ASSETS = os.path.join(HERE, "android", "app", "src", "main", "assets")
 RA = os.path.join(DEMO, "index.html")
@@ -62,6 +63,58 @@ if ('src="%s"' % ten_anh[0]) not in khung:
     raise SystemExit(
         'Thẻ <img id="anh-a"> phải khai src="%s" cho khớp ANH_CHO[0]. '
         'Sửa trong khung-app.html rồi chạy lại.' % ten_anh[0])
+
+# ── Cổng chất lượng: video biểu cảm ─────────────────────────────────────
+#
+# Clip khai trong BIEU_CAM_VUI phải có thật, và phải là H.264 KHÔNG TIẾNG.
+# HEVC thì WebView robot không giải mã được: thẻ <video> nằm im, màn hình đen, và
+# KHÔNG có lỗi nào được báo — máy phát trong app sẽ quay vòng bốn clip chết mà nhìn
+# vẫn tưởng bình thường. Có tiếng thì tiếng đó chồng lên câu chào mừng robot đang đọc.
+# Xem bieu-cam/NGUON.md.
+i = khung.index("const BIEU_CAM_VUI = [")
+j = khung.index("]", i)
+ten_bc = [x.strip().strip("'\"") for x in
+          khung[i + len("const BIEU_CAM_VUI = ["):j].split(",")]
+ten_bc = [x for x in ten_bc if x]
+
+loi_bc = []
+for ten in ten_bc:
+    d = os.path.join(BIEUCAM, ten + ".mp4")
+    if not os.path.isfile(d):
+        loi_bc.append("bieu-cam/%s.mp4 — không có file" % ten)
+        continue
+    try:
+        v = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=codec_name", "-of", "csv=p=0", d],
+            stderr=subprocess.STDOUT).decode().strip()
+        a = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-select_streams", "a",
+             "-show_entries", "stream=codec_name", "-of", "csv=p=0", d],
+            stderr=subprocess.STDOUT).decode().strip()
+        if v and v != "h264":
+            loi_bc.append("bieu-cam/%s.mp4: codec '%s' — WebView robot chỉ phát được h264" % (ten, v))
+        if a:
+            loi_bc.append("bieu-cam/%s.mp4: còn tiếng '%s' — sẽ chồng lên giọng robot" % (ten, a))
+    except Exception:
+        pass   # không có ffprobe thì bỏ qua, đừng chặn việc dựng app
+if loi_bc:
+    raise SystemExit("Video biểu cảm không dùng được:\n  " + "\n  ".join(loi_bc) +
+                     "\nXem lệnh chuyển đổi trong bieu-cam/NGUON.md.")
+
+# ── Cổng chất lượng: tên điểm bản đồ ────────────────────────────────────
+#
+# Tên điểm phải trùng TỪNG KÝ TỰ với điểm kỹ thuật đặt lúc quét bản đồ. Sai một
+# ký tự là robot trả ERROR_DESTINATION_NOT_EXIST rồi đứng im giữa lối đi — mà lỗi
+# đó chỉ hiện ra lúc chạy thật ở hiện trường, không ai thấy trước.
+_d = json.loads(data)
+_diem = (_d.get("du_hanh") or {}).get("diem") or []
+_xau = [x["diem_ban_do"] for x in _diem
+        if not re.fullmatch(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", x.get("diem_ban_do", ""))]
+if _xau:
+    raise SystemExit(
+        "Tên điểm bản đồ không hợp lệ: %r\n"
+        "Chỉ được dùng chữ không dấu và số, cách nhau đúng một dấu cách." % _xau)
 
 # </script> nằm trong chuỗi JSON sẽ cắt sớm thẻ script — chèn dấu thoát
 data_nhung = data.replace("</", "<\\/")
@@ -115,12 +168,34 @@ def rai_anh(dich):
     return n
 
 
+def rai_bieu_cam(dich):
+    """Copy video biểu cảm sang một chỗ, ghi đè từng file một.
+
+    Video KHÔNG nhúng base64 vào HTML: 1,5 MB nhị phân nở thành ~2 MB chữ và WebView
+    phải phân tích cả file trước khi vẽ được gì. Để rời cạnh index.html thì đường dẫn
+    tương đối chạy giống nhau ở cả file:// trên máy tính lẫn file:///android_asset/."""
+    if not os.path.isdir(BIEUCAM):
+        return 0
+    os.makedirs(dich, exist_ok=True)
+    n = 0
+    for ten in sorted(os.listdir(BIEUCAM)):
+        nguon = os.path.join(BIEUCAM, ten)
+        if not os.path.isfile(nguon) or ten.lower().endswith(".md"):
+            continue
+        shutil.copy2(nguon, os.path.join(dich, ten))
+        n += 1
+    return n
+
+
 so_anh = rai_anh(os.path.join(DEMO, "anh"))
+so_bc = rai_bieu_cam(os.path.join(DEMO, "bieu-cam"))
 d = json.loads(data)
 
 print("→ %s" % RA)
 print("   %.2f MB · %d cặp hỏi–đáp · %d ảnh màn chờ (%d tấm đang chiếu)"
       % (os.path.getsize(RA) / 1024 / 1024, len(d["hoi_dap"]), so_anh, len(ten_anh)))
+print("   %d video biểu cảm (%d clip dùng ở màn du hành) · %d điểm du hành"
+      % (so_bc, len(ten_bc), len(_diem)))
 print("   Mở bằng cách nháy đúp file, hoặc: start %s" % RA)
 if RA_THU:
     print("→ %s" % RA_THU)
@@ -130,6 +205,7 @@ if RA_THU:
 if os.path.isdir(ASSETS):
     shutil.copy2(RA, os.path.join(ASSETS, "index.html"))
     rai_anh(os.path.join(ASSETS, "anh"))
-    print("→ %s  (index.html + anh/)" % ASSETS)
+    rai_bieu_cam(os.path.join(ASSETS, "bieu-cam"))
+    print("→ %s  (index.html + anh/ + bieu-cam/)" % ASSETS)
 else:
     print("! Không thấy %s — bỏ qua bước chép sang Android" % ASSETS)

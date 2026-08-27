@@ -56,10 +56,20 @@ object TraLoi {
         "Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi thêm với " +
         "bác sĩ, dược sĩ hoặc nhân sự phụ trách tại gian hàng."
 
-    /** Điểm vào duy nhất. Gọi được từ luồng bất kỳ — bên trong tự đẩy sang luồng phụ. */
+    /**
+     * Điểm vào duy nhất. Gọi được từ luồng bất kỳ — bên trong tự đẩy sang luồng phụ.
+     *
+     * ⚠ CẮT TIẾNG NGAY TẠI ĐÂY, trước khi làm bất cứ việc gì khác.
+     *   Khách hỏi câu mới nghĩa là họ không muốn nghe nốt câu cũ. Không cắt thì
+     *   `SkillApi.playText` xếp câu mới vào HÀNG ĐỢI và khách phải đứng nghe hết câu
+     *   trước — mà câu trả lời của app này thường dài hai ba câu về liều lượng.
+     *   Cắt cả hai đường: SkillApi (app tự đọc) và AgentCore (AgentOS tự đáp).
+     */
     fun hoi(cauHoi: String) {
         val cau = cauHoi.trim()
         if (cau.length < 2) return
+        RobotHelper.dungDoc()
+        MainApplication.dungTiengAgent()
         tho.execute { xuLy(cau) }
     }
 
@@ -240,6 +250,10 @@ object TraLoi {
         }
         Cau.hienMuc(id, cauDan)
         val cau = if (cauDan.isBlank()) noiDung else "$cauDan $noiDung"
+        /* Cắt trước khi đọc — xem chú thích ở hoi(). Câu trả lời của mô hình về tới
+           muộn vài giây, trong lúc đó khách có thể đã bấm một nút gợi ý khác. */
+        RobotHelper.dungDoc()
+        MainApplication.dungTiengAgent()
         MainApplication.ghiNhoTuNoi(cau)
         RobotHelper.doc(cau) {}
     }

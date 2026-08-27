@@ -1,0 +1,257 @@
+/**
+ * Bộ thử LUẬT TIẾNG NÓI và VÒNG DU HÀNH.
+ *
+ *     node tools/thu-tieng-va-du-hanh.mjs
+ *     node tools/thu-tieng-va-du-hanh.mjs -v    (in nhật ký từng lệnh gọi xuống CAU)
+ *
+ * Vì sao phải có file này, khác hẳn thu-tim-kiem.mjs: bộ kia thử *nội dung* câu trả
+ * lời, còn bộ này thử *hành vi* — robot có im đúng lúc không, mic có đóng đúng lúc
+ * không, vòng du hành có chạy hết năm điểm rồi quay lại không.
+ *
+ * Mấy lỗi nhóm này KHÔNG hiện ra trong ảnh chụp màn hình: nhìn ảnh thì màn hình
+ * đúng y như mong đợi, mà robot thật thì vẫn đang nói lải nhải hoặc đã điếc.
+ * Cách duy nhất bắt được là ĐẾM LỆNH app gọi xuống tầng Kotlin.
+ *
+ * Cách làm: mở demo/thu-nghiem.html bằng Chromium, bọc từng hàm của đối tượng CAU
+ * lại để ghi nhật ký, rồi bấm nút như người thật và soi nhật ký đó.
+ *
+ * Sửa doc() · dungDoc() · moMic() · dongMic() · ve() hoặc phần du hành trong
+ * khung-app.html xong PHẢI chạy lại file này.
+ */
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const APP = resolve(HERE, '..');
+const CHI_TIET = process.argv.includes('-v');
+
+const PW = join(APP, '..', '..', 'tools', 'html-video', 'packages',
+                'adapter-hyperframes', 'node_modules', 'playwright', 'index.mjs');
+if (!existsSync(PW)) {
+  console.error(`Khong thay playwright tai:\n  ${PW}\nChay: cd tools/html-video && pnpm install`);
+  process.exit(1);
+}
+const { chromium } = await import(pathToFileURL(PW).href);
+
+const trinhDuyet = await chromium.launch();
+const trang = await trinhDuyet.newPage({ viewport: { width: 1920, height: 1080 } });
+const loiJS = [];
+trang.on('pageerror', e => loiJS.push('LOI JS: ' + e.message));
+trang.on('console', m => { if (m.type() === 'error') loiJS.push('console: ' + m.text()); });
+
+await trang.goto(pathToFileURL(join(APP, 'demo', 'thu-nghiem.html')).href, { waitUntil: 'load' });
+await trang.waitForTimeout(600);
+
+/* Bọc CAU để ghi lại mọi lệnh app gọi xuống tầng Kotlin.
+   Bọc SAU khi trang đã dựng xong, nên không ảnh hưởng gì tới lúc khởi động. */
+await trang.evaluate(() => {
+  window.__nk = [];
+  const goc = window.CAU;
+  const boc = {};
+  for (const k of Object.keys(goc)) {
+    if (typeof goc[k] !== 'function') { boc[k] = goc[k]; continue; }
+    boc[k] = function (...a) {
+      window.__nk.push({ ten: k, tham: a.map(x => String(x).slice(0, 60)), luc: Date.now() });
+      return goc[k].apply(goc, a);
+    };
+  }
+  window.CAU = boc;
+});
+
+const nk = () => trang.evaluate(() => window.__nk.map(x => x.ten));
+const xoaNk = () => trang.evaluate(() => { window.__nk = []; });
+const man = () => trang.evaluate(() => manDang);
+
+let dat = 0;
+const hong = [];
+async function kiem(ten, dieuKien, moTa) {
+  const ok = await dieuKien();
+  if (ok === true) { dat++; if (CHI_TIET) console.log('  ✓ ' + ten); }
+  else { hong.push({ ten, moTa, thuc: ok }); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ① — mic chỉ sống trong màn Trò chuyện
+   ═══════════════════════════════════════════════════════════════════════ */
+await trang.evaluate(() => moChat());
+await trang.waitForTimeout(2200);          /* qua CHO_NIN 1400ms */
+
+await kiem('mic mo o man Tro chuyen', async () => {
+  const g = await trang.evaluate(() => micMo);
+  return g === true ? true : `micMo=${g}`;
+}, 'Vao man Tro chuyen thi mic phai tu mo sau ~1,4 giay');
+
+await kiem('mo mic TRE, khong mo ngay', async () => {
+  const ds = await nk();
+  const iDoc = ds.indexOf('doc'), iMic = ds.indexOf('batMic');
+  /* Câu chào phải được đọc TRƯỚC khi mic mở. Mở mic ngay lúc robot còn đang đọc
+     thì chính luồng chữ TTS đóng lại cửa sổ nghe vừa mở — robot điếc cả lượt. */
+  return (iDoc >= 0 && iMic > iDoc) ? true : `thu tu goi: ${ds.join(' → ')}`;
+}, 'batMic phai goi SAU khi da doc cau chao');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ② — chuyển câu là ngắt câu cũ ngay
+   ═══════════════════════════════════════════════════════════════════════ */
+await xoaNk();
+await trang.evaluate(() => hoiNgay('fluomizin bảo quản bao nhiêu độ'));
+await trang.waitForTimeout(900);
+await kiem('cau moi cat cau cu', async () => {
+  const ds = await nk();
+  const iDung = ds.indexOf('dungDoc');
+  /* `dungDoc` phải là lệnh tiếng nói ĐẦU TIÊN, và phải đứng trước cả lệnh đọc câu
+     mới (`doc`) lẫn lệnh hỏi robot (`hoiRobot`). Bản thử trên máy tính đi đường
+     `hoiRobot`; trên robot thật `TraLoi.hoi` cắt thêm một lần nữa bên Kotlin. */
+  const sau = ['doc', 'hoiRobot'].map(t => ds.indexOf(t)).filter(i => i >= 0);
+  if (iDung < 0) return `khong goi dungDoc. Da goi: ${ds.join(' → ')}`;
+  if (!sau.length) return `khong thay lenh doc nao. Da goi: ${ds.join(' → ')}`;
+  return sau.every(i => i > iDung) ? true : `thu tu goi: ${ds.join(' → ')}`;
+}, 'Phai goi dungDoc TRUOC moi lan doc — khong thi SkillApi xep hang doi');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ③ — thoát ra là dừng giọng NGAY và đóng mic NGAY
+   ═══════════════════════════════════════════════════════════════════════ */
+await xoaNk();
+await trang.evaluate(() => veManCho());
+await trang.waitForTimeout(400);
+await kiem('ve man cho -> cat tieng', async () => {
+  const ds = await nk();
+  return ds.includes('dungDoc') ? true : `khong goi dungDoc. Da goi: ${ds.join(' → ')}`;
+}, 'Roi man Tro chuyen phai cat tieng ngay, khong doc not cau');
+await kiem('ve man cho -> dong mic', async () => {
+  const ds = await nk();
+  const g = await trang.evaluate(() => micMo);
+  return (ds.includes('tatMic') && g === false) ? true
+    : `tatMic=${ds.includes('tatMic')} micMo=${g}`;
+}, 'Roi man Tro chuyen phai dong mic ngay');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ④ — du hành: mic đóng, robot chỉ đọc câu chào của app
+   ═══════════════════════════════════════════════════════════════════════ */
+await trang.evaluate(() => moChat());
+await trang.waitForTimeout(2200);
+await xoaNk();
+await trang.evaluate(() => moDuHanh());
+await trang.waitForTimeout(500);
+
+await kiem('vao du hanh -> dong mic', async () => {
+  const ds = await nk();
+  const g = await trang.evaluate(() => micMo);
+  return (ds.includes('tatMic') && g === false) ? true
+    : `tatMic=${ds.includes('tatMic')} micMo=${g}`;
+}, 'Du hanh la che do CHI CO APP NOI — mic phai dong');
+
+await kiem('du hanh -> co goi lenh di', async () => {
+  const ds = await nk();
+  return ds.includes('diToiDiem') ? true : `da goi: ${ds.join(' → ')}`;
+}, 'Phai goi CAU.diToiDiem');
+
+await kiem('du hanh -> doc cau chao ngay luc bat dau di', async () => {
+  const ds = await nk();
+  const iDoc = ds.indexOf('doc'), iDi = ds.indexOf('diToiDiem');
+  return (iDoc >= 0 && iDi >= 0 && iDoc < iDi) ? true : `thu tu goi: ${ds.join(' → ')}`;
+}, 'Cau chao phai doc NGAY LUC BAT DAU DI, khong doi toi noi');
+
+await kiem('du hanh -> dung dung diem Diem 1', async () => {
+  const t = await trang.evaluate(() =>
+    (window.__nk.find(x => x.ten === 'diToiDiem') || {}).tham);
+  return (t && t[0] === 'Diem 1') ? true : `tham so: ${JSON.stringify(t)}`;
+}, 'Ten diem phai la "Diem 1", khong dau, dung hoa thuong');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑤ — vòng du hành chạy hết năm điểm rồi QUAY LẠI điểm một
+   ═══════════════════════════════════════════════════════════════════════ */
+/* Robot đang ở chặng Diem 1 (vừa kiểm ở trên). Bấm "Sang điểm tiếp theo" năm lần
+   thì phải đi qua Diem 2..5 rồi QUAY LẠI Diem 1 — vòng tròn, không dừng ở điểm cuối. */
+await xoaNk();
+for (let i = 0; i < 5; i++) {
+  await trang.evaluate(() => boQuaChang());
+  await trang.waitForTimeout(300);
+}
+await kiem('vong du hanh quay lai diem dau', async () => {
+  const diDuoc = await trang.evaluate(() =>
+    window.__nk.filter(x => x.ten === 'diToiDiem').map(x => x.tham[0]));
+  const mong = ['Diem 2', 'Diem 3', 'Diem 4', 'Diem 5', 'Diem 1'];
+  return JSON.stringify(diDuoc) === JSON.stringify(mong) ? true
+    : `di qua: ${diDuoc.join(' → ')}`;
+}, 'Het diem thu nam phai quay ve Diem 1, chay lien tuc');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑥ — bỏ qua chặng thì ngắt câu chào đang đọc dở
+   ═══════════════════════════════════════════════════════════════════════ */
+await xoaNk();
+await trang.evaluate(() => boQuaChang());
+await trang.waitForTimeout(300);
+await kiem('bo qua chang -> cat cau chao dang doc', async () => {
+  const ds = await nk();
+  return ds.includes('dungDoc') ? true : `da goi: ${ds.join(' → ')}`;
+}, 'Sang diem tiep theo phai ngat cau chao cu ngay');
+
+await kiem('bo qua chang -> dung lenh di cu', async () => {
+  const ds = await nk();
+  return ds.includes('dungDiChuyen') ? true : `da goi: ${ds.join(' → ')}`;
+}, 'Phai goi dungDiChuyen, khong de robot kep hai lenh di');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑦ — một điểm hỏng KHÔNG làm bỏ cuộc cả vòng
+   ═══════════════════════════════════════════════════════════════════════ */
+/* Dọn hẹn giờ "tới nơi" mà giả lập vừa đặt, rồi mới bơm báo LỖI vào — không dọn
+   thì hai cái hẹn đua nhau và phép thử lúc đạt lúc trượt. */
+await trang.evaluate(() => CAU.dungDiChuyen());
+await trang.waitForTimeout(100);
+await xoaNk();
+await trang.evaluate(() => window.baoDiChuyen('loi', 'Chưa có điểm này trên bản đồ.'));
+await trang.waitForTimeout(4600);
+await kiem('diem hong -> tu thu diem ke tiep', async () => {
+  const ds = await nk();
+  const m = await man();
+  return (ds.includes('diToiDiem') && m === 'mh-duhanh') ? true
+    : `manDang=${m} da goi: ${ds.join(' → ')}`;
+}, 'Mot diem bi chan khong co nghia bon diem kia cung chan');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑧ — dừng du hành thì về màn trò chuyện, robot im, không còn lệnh đi
+   ═══════════════════════════════════════════════════════════════════════ */
+await xoaNk();
+await trang.evaluate(() => dungDuHanh());
+await trang.waitForTimeout(400);
+await kiem('dung du hanh -> ve man Tro chuyen', async () =>
+  (await man()) === 'mh-chat' ? true : `manDang=${await man()}`,
+  'Bam Dung phai quay lai man Tro chuyen');
+await kiem('dung du hanh -> mo lai mic', async () => {
+  await trang.waitForTimeout(1800);        /* qua CHO_NIN 1400ms */
+  const g = await trang.evaluate(() => micMo);
+  return g === true ? true : `micMo=${g}`;
+}, 'Ve toi gian hang ma robot con cam thi khach noi khong ai dap');
+await kiem('dung du hanh -> cat tieng va dung lenh di', async () => {
+  const ds = await nk();
+  return (ds.includes('dungDoc') && ds.includes('dungDiChuyen')) ? true
+    : `da goi: ${ds.join(' → ')}`;
+}, 'Phai cat ca tieng lan lenh di');
+
+/* Không còn hẹn giờ nào tự kéo robot đi tiếp sau khi đã dừng. */
+await trang.evaluate(() => { window.__nk = []; });
+await trang.waitForTimeout(5000);
+await kiem('dung roi thi khong tu di tiep', async () => {
+  const ds = await nk();
+  return !ds.includes('diToiDiem') ? true : `van goi: ${ds.join(' → ')}`;
+}, 'Hen gio con sot lai se keo robot di mat sau khi da bam Dung');
+
+await trinhDuyet.close();
+
+/* ═══════════════════════════════════════════════════════════════════════ */
+if (loiJS.length) {
+  console.log('\nLoi JavaScript trong trang:');
+  loiJS.forEach(x => console.log('  ✗ ' + x));
+}
+if (hong.length) {
+  console.log(`\n✗ ${hong.length} luat HONG:\n`);
+  for (const h of hong) {
+    console.log(`   ${h.ten}`);
+    console.log(`      y dinh: ${h.moTa}`);
+    console.log(`      thuc te: ${h.thuc}\n`);
+  }
+}
+const tong = dat + hong.length;
+console.log(`${hong.length || loiJS.length ? '✗' : '✓'} DAT ${dat}/${tong} luat tieng noi & du hanh`);
+process.exit(hong.length || loiJS.length ? 1 : 0);

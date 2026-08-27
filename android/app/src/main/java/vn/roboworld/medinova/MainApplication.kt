@@ -65,30 +65,114 @@ class MainApplication : Application() {
          */
         @Volatile private var agentSanSang = false
 
-        fun batMicro() = datMicro(false)
-        fun tatMicro() = datMicro(true)
+        /**
+         * App có ĐANG MUỐN NGHE không.
+         *
+         * Chốt cuối cùng thay cho `isMicrophoneMuted`: micro của máy để nguyên, nhưng
+         * ngoài màn Trò chuyện thì mọi câu nghe được đều bị bỏ ngay ở `onASRResult`.
+         * Khách đi ngang nói gì robot cũng không đáp — đúng yêu cầu "chỉ phát âm thanh
+         * trong chế độ đó", mà không phải khoá chết micro.
+         */
+        @Volatile private var dangChoNghe = false
+
+        fun batMicro() { dangChoNghe = true;  datMicro(false) }
+        fun tatMicro() { dangChoNghe = false; datMicro(true) }
 
         /**
          * ⚠ Mic và "nghe không cần đánh thức" phải đi CÙNG NHAU, đặt ở đúng một chỗ này.
          *
-         * `isEnableWakeFree` mặc định BẬT, nghĩa là robot nghe và tự đáp mà không cần từ
-         * đánh thức. Ở app Mông Dương chính nó làm robot bắt lời người đi ngang giữa lúc
-         * đang dẫn khách. Ở gian hàng hội nghị còn dễ dính hơn: chung quanh lúc nào cũng
-         * có người nói chuyện.
+         * `isEnableWakeFree` mặc định BẬT — robot nghe và tự đáp mà không cần từ đánh
+         * thức. Ở app Mông Dương chính nó làm robot bắt lời người đi ngang giữa lúc đang
+         * dẫn khách. Ở đây hậu quả rõ hơn nữa: chế độ du hành cho robot đi giữa lối đi
+         * đông người, nghe tự do nghĩa là nó bắt lời người qua đường rồi trả lời chen
+         * vào giữa câu chào mừng của chính nó.
          *
-         * Nhưng app này SỐNG BẰNG hội thoại, nên ở màn trò chuyện phải mở. Buộc nó bám
-         * theo trạng thái mic: mic mở mới cho nghe tự do, mic đóng là câm hẳn.
+         * Nên buộc nó bám theo trạng thái mic: mic mở mới cho nghe tự do, mic đóng là
+         * câm hẳn. Và mic CHỈ mở ở màn Trò chuyện.
          */
         private fun datMicro(tat: Boolean) {
             runCatching {
-                AgentCore.isMicrophoneMuted = tat
+                /*
+                 * ⚠⚠ KHÔNG ĐỤNG VÀO `isMicrophoneMuted` — BẪY MỘT CHIỀU.
+                 *
+                 * Đo trên máy thật 26/08/2026 (app sự kiện Long An):
+                 *   · đặt `= true`  → TẮT LUÔN công tắc micro của MÁY
+                 *                     (Settings.Global "microphone" 1 → 0, icon mic trên
+                 *                      dải trạng thái của hãng hiện gạch chéo)
+                 *   · đặt `= false` → KHÔNG bật lại được. Khoá vẫn nằm ở 0.
+                 *
+                 * Nghĩa là chỉ cần app đặt `isMicrophoneMuted = true` một lần lúc khởi
+                 * động là nó tự bịt tai mình vĩnh viễn, cho tới khi có người bấm tay nút
+                 * "Bật microphone" trên màn robot. Không tầng nào báo lỗi: app vẫn ghi
+                 * "tắt tiếng=false", AgentService vẫn nhận được chữ, chỉ có `onASRResult`
+                 * là không bao giờ chạy.
+                 *
+                 * ⚠ Bản 1.0 của chính app này (dựng 21/08) CÓ đặt công tắc đó — cả ở đây
+                 *   lẫn trong AppAgent.onCreate. Nếu đã cài bản 1.0 lên robot nào thì máy
+                 *   đó đang bị bịt mic: bấm tay nút "Bật microphone" của hãng một lần là
+                 *   xong, bản 1.1 không đụng vào nó nữa.
+                 *
+                 * Việc "robot đừng bắt lời ngoài màn Trò chuyện" nay làm bằng hai thứ
+                 * KHÁC, cả hai đều đảo chiều được:
+                 *   · isEnableWakeFree  — có bắt lời tự do không
+                 *   · cờ dangChoNghe    — chốt ở onASRResult bên dưới
+                 */
                 AgentCore.isEnableWakeFree = !tat
-                Log.d(TAG, "Micro: tắt tiếng=${AgentCore.isMicrophoneMuted} · " +
+
+                /*
+                 * ═══ VÌ SAO KHÔNG DÙNG `enableWakeupMode` ═══
+                 *
+                 * Đã thử 26/08/2026 và nó CHÍNH LÀ THỨ LÀM ROBOT ĐIẾC. Log máy thật:
+                 *   isWakeupMode: true, isWakeupActivated: FALSE
+                 *   唤醒词模式未激活  ("chế độ từ đánh thức chưa được kích hoạt")
+                 *
+                 * Bật nó là chuyển sang chế độ **chỉ nghe sau khi được gọi tên**, mà tên
+                 * đánh thức của máy nằm ở Settings.Global `robot_settings_wake_keyword`,
+                 * trên máy này là {"wake_word":"小豹小豹"} — tiếng Trung. Không khách nào
+                 * gọi được câu đó. SDK cũng không có API kích hoạt thẳng.
+                 * Nên đường duy nhất là NGHE TỰ DO (`isEnableWakeFree`).
+                 *
+                 * ⚠ ĐIỀU KIỆN VẬN HÀNH của nghe tự do: log ghi `isVisionEnable: true`,
+                 *   tức robot dùng CAMERA để quyết định câu nói có hướng vào nó không.
+                 *   **Khách phải đứng đối diện robot, trong tầm camera.** Đứng cạnh sườn
+                 *   hoặc nói vọng từ xa thì bị xếp vào 环境音 (tiếng ồn môi trường) và câu
+                 *   nói bị bỏ. Đây là hành vi của hãng, không sửa bằng mã được — phải dặn
+                 *   người trực gian hàng.
+                 */
+                runCatching { AgentCore.enableWakeupMode(false) }
+
+                Log.d(TAG, "Micro: chờ nghe=$dangChoNghe · tắt tiếng=${AgentCore.isMicrophoneMuted} · " +
                            "nghe tự do=${AgentCore.isEnableWakeFree}")
             }.onFailure { Log.w(TAG, "Không đặt được trạng thái micro: ${it.message}") }
         }
 
-        fun micDangMo(): Boolean = runCatching { !AgentCore.isMicrophoneMuted }.getOrDefault(false)
+        fun micDangMo(): Boolean = dangChoNghe
+
+        /**
+         * MIC CÓ BỊ TẮT Ở CÀI ĐẶT MÁY KHÔNG.
+         *
+         * RobotOS có một công tắc micro RIÊNG nằm ngoài tầm với của app: khoá
+         * `microphone` trong Settings.Global, tương ứng nút **"Bật microphone"** trên
+         * dải trạng thái của hãng ở đỉnh màn hình.
+         *
+         * ⚠ `AgentCore.isMicrophoneMuted = false` KHÔNG bật được công tắc đó. Công tắc
+         *   máy tắt thì app vẫn ghi "nghe tự do=true", AgentService vẫn nhận được chữ,
+         *   nhưng máy chủ hãng trả `reason=环境音` và `onASRResult` không bao giờ chạy —
+         *   app đứng im mà KHÔNG có một dòng lỗi nào.
+         *
+         * Đọc Settings.Global không cần quyền gì; GHI thì cần WRITE_SECURE_SETTINGS mà
+         * app thường không có. Nên app chỉ BÁO, người trực bấm nút của hãng để bật.
+         *
+         * @return true nếu chắc chắn đang bị tắt. Không đọc được thì trả false —
+         *         thà im còn hơn doạ nhầm.
+         */
+        fun micHeThongBiTat(): Boolean = runCatching {
+            val cr = boiCanh?.contentResolver ?: return false
+            android.provider.Settings.Global.getInt(cr, "microphone", 1) == 0
+        }.getOrDefault(false)
+
+        /** Cắt tiếng do AGENTOS phát. Câu app tự đọc đi lối khác — xem RobotHelper.dungDoc. */
+        fun dungTiengAgent() = runCatching { AgentCore.stopTTS() }.isSuccess
 
         /** Xoá ngữ cảnh hội thoại — gọi mỗi khi về màn chờ.
          *  Không chỉ là chuyện gọn gàng: câu hỏi của khách trước là chuyện riêng tư của
@@ -193,6 +277,7 @@ class MainApplication : Application() {
                    """"coAgent":${agent != null},""" +
                    """"agentSanSang":$agentSanSang,""" +
                    """"micDangMo":${micDangMo()},""" +
+                   """"micMayBiTat":${micHeThongBiTat()},""" +
                    """"robot":${org.json.JSONObject.quote(RobotHelper.lyDoChuaSanSang() ?: "san sang")}}"""
         }
 
@@ -313,6 +398,12 @@ class MainApplication : Application() {
          */
         fun tuDoc(cau: String) {
             if (cau.isBlank()) return
+            /* ⚠ CẮT CÂU ĐANG ĐỌC TRƯỚC ĐÃ — cả hai đường phát tiếng.
+               Không cắt thì SkillApi xếp câu mới vào HÀNG ĐỢI: khách hỏi câu thứ hai
+               mà robot còn đọc dở câu thứ nhất thì phải đứng nghe hết câu cũ rồi mới
+               tới câu của mình. Ở gian hàng không ai đứng chờ như thế. */
+            RobotHelper.dungDoc()
+            dungTiengAgent()
             tuNoi = cau
             RobotHelper.doc(cau) {}
             Cau.hienCauCuaApp(cau)
@@ -467,7 +558,9 @@ class MainApplication : Application() {
                  */
                 isEnableVoiceBar = false
                 isDisablePlan = true
-                isMicrophoneMuted = true
+                /* ⚠ CỐ Ý KHÔNG đặt `isMicrophoneMuted = true` ở đây — xem chú thích dài
+                   ở datMicro(). Đặt một lần là app tự bịt tai mình VĨNH VIỄN, và không
+                   có lệnh nào bật lại được. Bản 1.0 của app này đã dính đúng bẫy đó. */
                 isEnableWakeFree = false
                 Log.d(TAG, "Công tắc hãng: voiceBar=$isEnableVoiceBar · disablePlan=$isDisablePlan · " +
                            "micTat=$isMicrophoneMuted · wakeFree=$isEnableWakeFree")
@@ -506,6 +599,15 @@ class MainApplication : Application() {
                         // Nghe được chữ nghĩa là đường dây thật sự thông.
                         if (!agentSanSang) { agentSanSang = true; Cau.baoAISanSang(true) }
 
+                        /* CHỐT "CHỈ NÓI TRONG CHẾ ĐỘ ĐÓ": ngoài màn Trò chuyện thì nghe
+                           cũng bỏ. Đây là thứ THAY CHO việc tắt micro bằng
+                           isMicrophoneMuted — xem chú thích dài ở datMicro(). Chốt này
+                           cũng là thứ giữ robot im lặng suốt chế độ du hành. */
+                        if (!dangChoNghe) {
+                            Log.d(TAG, "Nghe được '$chu' nhưng không ở màn Trò chuyện — bỏ qua")
+                            return false
+                        }
+
                         Cau.guiLoiNoi("nguoi", chu, t.final)
 
                         if (t.final) {
@@ -514,8 +616,20 @@ class MainApplication : Application() {
                             /* ĐƯỜNG CHÍNH của cả cuộc hội thoại nằm ở đây. TraLoi tự lo:
                                cấp cứu → xin ý kiến y tế → ngoài phạm vi → tra kho →
                                hỏi mô hình → kiểm id → mới cho robot mở miệng.
-                               Nó tự đẩy sang luồng phụ nên callback này không bị chặn. */
+                               Nó tự đẩy sang luồng phụ nên callback này không bị chặn.
+                               TraLoi cắt tiếng câu trước NGAY ở đầu hàm — khách nói câu
+                               mới là câu cũ đứt ngay, không đọc nốt. */
                             TraLoi.hoi(chu)
+
+                            /*
+                             * ⚠ ĐỪNG trả `true` ở đây để "nuốt" câu nói.
+                             *
+                             * Đã thử 26/08/2026 ở app sự kiện Long An, đúng nhằm chặn
+                             * AgentOS trả lời hai lần: HỎNG — app mất luôn đường nghe,
+                             * `onASRResult` không chạy lần nào nữa, robot điếc hẳn.
+                             * Việc chặn AgentOS tự đáp làm ở ĐẦU RA (onTTSResult bên
+                             * dưới), không làm ở đầu vào.
+                             */
                         }
                         return false
                     }
@@ -523,11 +637,41 @@ class MainApplication : Application() {
                     override fun onTTSResult(t: Transcription): Boolean {
                         val chu = t.text
                         if (chu.isNullOrBlank()) return false
+
                         /* Câu do chính app soạn thì đã hiện trên màn hình rồi — xem tuNoi.
                            ⚠ ĐỪNG xoá tuNoi ở đây khi t.final: robot đọc xong TỪNG CÂU là
                            bắn một gói final, nên xoá ngay câu đầu thì mấy câu sau lọt lưới
                            và màn hình lại hiện lặp. tuNoi chỉ xoá khi khách mở miệng lần sau. */
                         if (tuNoi.isNotEmpty() && tuNoi.contains(chu.trim())) return false
+
+                        /*
+                         * ═══ CHẶN TRẢ LỜI HAI LẦN — lọc ở ĐẦU RA ═══
+                         *
+                         * Tới được đây nghĩa là robot đang đọc một câu KHÔNG PHẢI của app.
+                         * Chỉ có đúng một nguồn như vậy: AgentOS tự đáp.
+                         *
+                         * Đo trên máy thật 26/08/2026 (app Long An): hỏi một câu thì robot
+                         * đọc đúng nội dung của app, RỒI ĐỌC THÊM một câu nữa mà app không
+                         * hề có. `isDisablePlan = true` chỉ tắt bộ hoạch định Action, nó
+                         * KHÔNG cấm AgentOS tự mở miệng — đo được 335 lượt agent tự nói.
+                         *
+                         * Ở gian hàng dược, câu tự nói đó nguy hiểm gấp bội: nó dùng chính
+                         * PERSONA mình đặt nên nghe rất giống app, mà nội dung là mô hình
+                         * tự bịa — đúng thứ Medinova cấm ở mục VI tài liệu.
+                         *
+                         * Vì sao chặn ở đây mà không chặn ở onASRResult: bỏ Action hay trả
+                         * `true` ở đầu vào đều giết luôn đường nghe (đã thử, mất mic cả hai
+                         * lần). Đầu ra thì cắt được mà không đụng gì tới mic.
+                         *
+                         * Cắt NGAY từ mẩu chữ đầu tiên, đừng đợi `final`: đợi thì khách đã
+                         * nghe hết câu bịa rồi.
+                         */
+                        if (dangChoNghe) {
+                            Log.w(TAG, "AgentOS tự trả lời '$chu' — cắt tiếng")
+                            runCatching { AgentCore.stopTTS() }
+                            return false          // và KHÔNG đẩy lên màn hình
+                        }
+
                         Cau.guiLoiNoi("robot", chu, t.final)
                         return false
                     }

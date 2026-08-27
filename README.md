@@ -4,15 +4,28 @@ App chạy trên **GreetingBot Nova**, phục vụ sự kiện của khách hàn
 Robot đứng tại gian hàng, chiếu banner khi vắng người, và **trò chuyện với khách** về hai
 sản phẩm **Fluomizin®** và **Gynoflor®** theo đúng tài liệu thông tin thuốc hãng gửi.
 
+Robot làm **hai việc**: đứng ở gian hàng trò chuyện với khách, và **đi du hành** một
+vòng quanh khu vực để chào mừng — bấm một nút là chuyển giữa hai chế độ.
+
 | | |
 |---|---|
-| Trạng thái | **Bản demo + APK xong. 61/61 phép thử tra cứu đạt, 17/17 màn hình không lỗi bố cục. CHƯA chạy trên robot thật.** |
-| APK | `apk/su-kien-medinova-v1.0.apk` (4,7 MB) |
+| Trạng thái | **Bản demo + APK xong. 61/61 phép thử tra cứu · 17/17 luật tiếng nói & du hành · 21/21 màn hình không lỗi bố cục. CHƯA chạy trên robot thật.** |
+| APK | `apk/su-kien-medinova-v1.1.apk` (6,3 MB) |
 | Package | `vn.roboworld.medinova` — khác ba app Nova đang có, cài chung một máy được |
 | appId OrionStar | `app_814062e488ba410f9f56256fa5c6fb55` |
 | Nội dung | 37 cặp hỏi–đáp: 16 Fluomizin · 17 Gynoflor · 4 câu chung |
+| Du hành | 5 điểm `Diem 1`..`Diem 5` · 5 câu chào mừng · vòng tròn không dừng |
 | Nguồn nội dung | Medinova gửi Zalo 21/08/2026 — `10-project/Medinova/tu-lieu/` |
+| Biểu cảm | Anh Trường gửi 26/08/2026 — xem `bieu-cam/NGUON.md` |
 | Hồ sơ dự án | [`10-project/Medinova/HO-SO.md`](../../10-project/Medinova/HO-SO.md) |
+
+> ### ⚠ ĐỪNG DÙNG BẢN 1.0
+> Bản 1.0 có một lỗi làm **robot tự bịt micro của chính mình vĩnh viễn**: nó đặt
+> `AgentCore.isMicrophoneMuted = true`, mà công tắc đó là **một chiều** — đặt lại
+> `false` không bật lên được. Bản 1.1 không đụng vào công tắc đó nữa.
+>
+> Nếu đã lỡ cài bản 1.0 lên máy nào: cài đè bản 1.1, rồi **bấm tay nút "Bật
+> microphone"** trên dải trạng thái của hãng ở đỉnh màn hình robot một lần. Xong.
 
 ---
 
@@ -20,20 +33,23 @@ sản phẩm **Fluomizin®** và **Gynoflor®** theo đúng tài liệu thông t
 
 **Chỉ cần cài lên robot, không cần build gì cả:**
 
-1. Tải [`apk/su-kien-medinova-v1.0.apk`](apk/su-kien-medinova-v1.0.apk) — bấm nút
+1. Tải [`apk/su-kien-medinova-v1.1.apk`](apk/su-kien-medinova-v1.1.apk) — bấm nút
    **Download raw file** (mũi tên tải xuống ở góc phải).
    Hoặc tải cả kho: **Code → Download ZIP**.
 2. Nối **cáp USB vào ĐẦU robot**, dùng **adb 1.0.41** của Android SDK
    (⚠ **không** dùng `C:\Windows\adb.exe` bản 1.0.39 của PUDU — hai bản giết tiến trình
    của nhau):
    ```powershell
-   adb install -r su-kien-medinova-v1.0.apk
+   adb install -r su-kien-medinova-v1.1.apk
    ```
    Hoặc để script làm hết: `.\tools\cai-len-robot.ps1`
 3. **Mở app "Đại sứ Medinova" từ RobotOS Home** bằng cách bấm biểu tượng.
    Tuyệt đối không dùng `am start` — dùng `am start` thì `RobotApi` trả
    `handleApiDisabled`, robot **mất giọng nói mà không báo lỗi gì**.
-4. Không cần quét bản đồ, không cần đẩy media. Xong.
+4. Không cần đẩy media: ba banner và bốn clip biểu cảm đã nằm trong APK.
+5. **Muốn dùng chế độ du hành thì phải quét bản đồ** và đặt năm điểm tên
+   `Diem 1` … `Diem 5`. Chỉ trò chuyện tại chỗ thì không cần — xem mục
+   "Chế độ du hành" bên dưới.
 
 > ⚠ GitHub **không hiển thị** file HTML, nó chỉ hiện mã nguồn. Muốn xem bản thử thì tải
 > kho về rồi nháy đúp `demo/thu-nghiem.html`.
@@ -56,8 +72,8 @@ Rồi **mở app từ RobotOS Home** bằng cách bấm biểu tượng. Tuyệt
 hay nút Run của Android Studio — làm vậy thì `RobotApi` trả `handleApiDisabled`, robot
 **mất giọng nói mà không báo lỗi gì**.
 
-Không cần đẩy media riêng: ba tấm banner và toàn bộ nội dung đã nằm trong APK.
-Không cần quét bản đồ: app này **không dẫn đường**, robot đứng một chỗ.
+Không cần đẩy media riêng: ba banner, bốn clip biểu cảm và toàn bộ nội dung đã nằm
+trong APK.
 
 Tự kiểm sau khi cài — nối cáp rồi gõ:
 
@@ -67,9 +83,32 @@ adb logcat -s MedApp MedTraLoi MedRobot MedWeb
 
 Nói vào robot phải thấy dòng `Khách nói: …`. Mất dòng đó nghĩa là mất micro.
 
+### Đặt điểm bản đồ cho chế độ du hành
+
+Chỉ cần khi dùng du hành. Vào **Cài đặt → Bản đồ**, quét khu vực rồi đặt **năm điểm**
+tên đúng như sau:
+
+```
+Diem 1    Diem 2    Diem 3    Diem 4    Diem 5
+```
+
+⚠ **Không dấu tiếng Việt, chữ D viết hoa, đúng một dấu cách.** Sai một ký tự là robot
+trả `ERROR_DESTINATION_NOT_EXIST` rồi đứng im giữa lối đi — mà lỗi đó chỉ lộ ra ở hiện
+trường. Kiểm bằng máy chứ đừng nhìn bằng mắt: mở DevTools (`chrome://inspect`) rồi gõ
+
+```js
+CAU.kiemTraBanDo()
+```
+
+Robot sẽ trả về danh sách điểm nó thật sự thấy trên bản đồ.
+
+Đặt điểm ở đâu thì tuỳ mặt bằng, nhưng nên rải quanh lối đi chính của khu triển lãm
+để robot đi qua chỗ đông người nhất. Điểm cuối nên gần gian hàng, vì hết `Diem 5` là
+robot quay lại `Diem 1`.
+
 ---
 
-## Ba màn hình
+## Bốn màn hình
 
 ### 1. Màn chờ — chiếu banner
 
@@ -103,6 +142,88 @@ Vắng khách **90 giây** thì tự về màn chờ, xoá sạch hội thoại 
 
 Nút ☰ trên thanh đầu mở bảng **cả 37 câu**, chia ba nhóm, ba cột — gần như nằm trọn một màn
 để khách không phải vuốt tìm. Bấm một câu là robot trả lời ngay.
+
+### 4. Du hành — robot đi một vòng chào mừng
+
+Nút **🚶 Du hành** trên thanh đầu. Robot rời gian hàng, đi **vòng tròn không dừng** qua
+`Diem 1` → `Diem 5` → quay lại `Diem 1`, **vừa đi vừa đọc câu chào mừng**. Màn hình chiếu
+biểu cảm mặt cười; góc trên trái có năm chấm cho biết đang ở chặng nào.
+
+Mỗi chặng đọc **một câu chào khác nhau** (năm câu, xoay vòng) — người đứng gần lối đi
+không nghe lặp cùng một câu suốt buổi. Tới nơi thì đọc thêm câu mời ghé gian hàng, nghỉ
+bốn giây, rồi đi tiếp.
+
+Hai nút dưới màn hình: **Dừng, về gian hàng** và **Sang điểm tiếp theo**.
+
+**Vì sao có bước xác nhận trước khi đi:** bấm nhầm nút này là robot rời gian hàng và đi
+mất, có thể ngay giữa lúc đang có khách đứng hỏi. Một cú chạm thêm là đủ chặn, mà người
+trực vẫn dùng nhanh.
+
+**Một điểm hỏng KHÔNG làm bỏ cuộc cả vòng.** Điểm nào không đi tới được thì robot hiện
+chữ báo rồi tự thử điểm kế tiếp sau bốn giây. Lối đi ở triển lãm bị chắn tạm là chuyện
+thường; robot đứng chết giữa đường thì người trực phải chạy đi tìm.
+
+⚠ **Trong suốt chế độ này micro ĐÓNG và AI không được mở miệng.** Robot đang đi giữa
+lối đi đông người: nghe tự do nghĩa là nó bắt lời người qua đường rồi trả lời chen vào
+giữa câu chào của chính nó. Bấm **Dừng** là robot về màn Trò chuyện và **mic tự mở lại**.
+
+---
+
+## Ba luật tiếng nói — anh Trường chốt 27/08/2026
+
+| Luật | Làm ở đâu |
+|---|---|
+| ① Chỉ phát tiếng trong đúng chế độ đang chạy | cờ `dangChoNghe` (Kotlin) + `ve()` (web) |
+| ② Thoát ra khỏi chế độ → **dừng giọng ngay**, không đọc nốt câu | `ve()` gọi `dungDoc()` mỗi lần đổi màn |
+| ③ Chuyển sang câu mới → **ngắt câu cũ ngay**, không xếp hàng đợi | `doc()` gọi `dungDoc(true)` trước; `TraLoi.hoi` và `tuDoc` cắt thêm lần nữa bên Kotlin |
+
+Luật ③ quan trọng hơn vẻ ngoài của nó: **`SkillApi.playText` XẾP HÀNG**. Không cắt trước
+thì khách bấm nút gợi ý thứ hai phải đứng nghe hết câu trả lời thứ nhất — mà câu trả lời
+ở app này thường dài hai ba câu về liều lượng.
+
+Mọi lệnh cắt đều phải cắt **cả hai đường phát tiếng**: `SkillApi.stopTTS` (app tự đọc) và
+`AgentCore.stopTTS` (AgentOS tự đáp). Cắt một đường thôi thì có lúc bấm Kết thúc mà robot
+vẫn nói nốt câu, người bấm tưởng máy treo rồi bấm loạn thêm mấy nút nữa.
+
+### Chặn "trả lời hai lần"
+
+`isDisablePlan = true` **chỉ tắt bộ hoạch định Action, KHÔNG cấm AgentOS tự mở miệng.**
+Đo trên máy thật 26/08/2026 ở app sự kiện Long An: hỏi một câu thì robot đọc đúng nội dung
+của app, **rồi đọc thêm một câu nữa mà app không hề có** — 335 lượt agent tự nói.
+
+Ở gian hàng dược câu tự nói đó nguy hiểm gấp bội: nó dùng chính PERSONA mình đặt nên nghe
+rất giống app, mà nội dung là mô hình tự bịa.
+
+Chặn ở **ĐẦU RA**: trong `onTTSResult`, mẩu chữ nào không nằm trong câu app vừa soạn thì
+`AgentCore.stopTTS()` cắt ngay từ mẩu đầu, không đợi `final`.
+
+⚠ **Đừng chặn ở đầu vào.** Đã thử hai cách và hỏng cả hai: bỏ `registerAction(SAY)` →
+mất luôn đường nghe; trả `true` ở `onASRResult` để "nuốt" câu nói → cũng mất luôn đường
+nghe. Robot điếc hẳn mà không có một dòng lỗi nào.
+
+### Cái bẫy "robot chỉ nghe được đúng một câu"
+
+Robot **đóng cửa sổ nghe ngay khi chính nó cất tiếng** (`onAIResponseReceived: closed
+question listening window`), sau đó mọi câu bị `过滤VAD数据`. Hai việc phải làm, thiếu một
+là mic vẫn câm:
+
+1. **Mở mic TRỄ 1,4 giây** cho robot nín hẳn — `CHO_NIN` trong `khung-app.html`
+2. **Mở LẠI cửa sổ nghe sau MỖI lần robot trả lời xong** — `window.robotDocXong`
+
+### ⚠⚠ Công tắc một chiều: `isMicrophoneMuted`
+
+Đo trên máy thật 26/08/2026:
+
+- đặt `= true` → **tắt luôn công tắc micro của MÁY** (`Settings.Global "microphone"` 1→0)
+- đặt `= false` → **không bật lại được**
+
+Chỉ cần app đặt nó `true` một lần lúc khởi động là tự bịt tai mình vĩnh viễn, cho tới khi
+có người bấm tay nút "Bật microphone" của hãng. Không tầng nào báo lỗi.
+
+App này **không đụng vào công tắc đó**. Việc "robot đừng bắt lời ngoài màn Trò chuyện"
+làm bằng `isEnableWakeFree` và cờ `dangChoNghe` — cả hai đều đảo chiều được.
+
+`CAU.thongTinAI()` có trường `micMayBiTat` để app tự phát hiện và hiện lời nhắc.
 
 ---
 
@@ -176,9 +297,17 @@ Kho cũng có **37 bí danh tên thuốc** cho bộ nhận dạng giọng nói: 
 ### Sửa bộ tra cứu xong PHẢI chạy bộ thử
 
 ```powershell
-node tools\thu-tim-kiem.mjs        # 61 câu
-node tools\thu-tim-kiem.mjs -v     # kèm điểm số từng ứng viên
+node tools\thu-tim-kiem.mjs           # 61 câu — nội dung câu trả lời
+node tools\thu-tim-kiem.mjs -v        # kèm điểm số từng ứng viên
+node tools\thu-tieng-va-du-hanh.mjs   # 17 luật tiếng nói & vòng du hành
+node tools\soi-man-hinh.mjs           # chụp 21 màn ở đúng 1920x1080
 ```
+
+`thu-tieng-va-du-hanh.mjs` thử thứ khác hẳn: không phải *nội dung* câu trả lời mà là
+*hành vi* — robot có im đúng lúc không, mic có đóng đúng lúc không, vòng du hành có chạy
+hết năm điểm rồi quay lại không. Mấy lỗi nhóm này **không hiện ra trong ảnh chụp màn
+hình**: nhìn ảnh thì đúng y như mong đợi, mà robot thật thì vẫn đang nói lải nhải hoặc
+đã điếc. Cách duy nhất bắt được là **đếm lệnh app gọi xuống tầng Kotlin**.
 
 Bộ thử **bóc mã thẳng từ `khung-app.html`**, nên nó luôn thử đúng bản sẽ chạy trên robot.
 Nhóm quan trọng nhất là 10 câu ngoài phạm vi: **không câu nào được lên mức "chac".**
@@ -234,7 +363,8 @@ chưa đủ**, phải `requestPermissions()` lúc chạy.
 su-kien-medinova/
   khung-app.html        Giao diện + bộ tra cứu. SỬA Ở ĐÂY, không sửa demo/index.html
   du-lieu/noi-dung.json Kho 37 cặp hỏi–đáp — SINH RA, đừng sửa tay
-  anh-man-cho/          Ba banner Medinova + NGUON.md
+  anh-man-cho/          Ba banner Medinova (màn chờ) + NGUON.md
+  bieu-cam/             Bốn clip biểu cảm H.264 (màn du hành) + NGUON.md
   dung-du-lieu.py       DOCX của hãng  -> noi-dung.json     (có cổng chất lượng)
   dung-app.py           khung + dữ liệu -> demo/ + android assets
   gia-lap-robot.js      Giả lập robot cho bản thử trên máy tính
@@ -249,8 +379,9 @@ su-kien-medinova/
   tools/
     build-apk.ps1       Build APK bằng dòng lệnh, tự trỏ JDK 17
     cai-len-robot.ps1   Cài lên robot · -LayNhatKy để kéo nhật ký về
-    thu-tim-kiem.mjs    61 phép thử tra cứu — CHẠY SAU MỖI LẦN SỬA
-    soi-man-hinh.mjs    Chụp 17 màn hình ở đúng 1920×1080 + tự bắt lỗi bố cục
+    thu-tim-kiem.mjs         61 phép thử tra cứu — CHẠY SAU MỖI LẦN SỬA
+    thu-tieng-va-du-hanh.mjs 17 luật tiếng nói & vòng du hành — CHẠY SAU MỖI LẦN SỬA
+    soi-man-hinh.mjs         Chụp 21 màn hình ở đúng 1920×1080 + tự bắt lỗi bố cục
   apk/                  APK đã đóng gói
 ```
 
@@ -277,6 +408,13 @@ Mỗi dòng: giờ · mức tin cậy · id đã chọn · lỗi · câu khách 
 - [ ] **Chưa chạy trên robot thật.** Phải kiểm: robot có đọc được tên thuốc
       *"Fluomizin"* / *"Gynoflor"* ra tiếng nghe được không — đây là hai từ tiếng Thụy Sĩ
       đưa vào bộ đọc tiếng Việt. Nếu đọc méo thì phải viết phiên âm vào cột `doc`.
+- [ ] **Chế độ du hành chưa chạm bánh xe lần nào.** Bản thử trên máy tính chỉ giả bộ đi
+      mất 2,5 giây mỗi chặng — nó KHÔNG thử được: tên điểm có đúng không, robot có định vị
+      được không, lối đi ở triển lãm có đủ rộng cho Nova không. Buổi máy thật đầu tiên phải
+      là buổi **đo đạc**, không phải buổi demo.
+- [ ] **Chốt xem có thật sự dùng du hành ở sự kiện này không.** Du hành đòi quét bản đồ cả
+      khu triển lãm — mà mặt bằng triển lãm thường chỉ dựng xong sát giờ khai mạc. Nếu
+      không kịp quét thì bỏ hẳn nút đó đi, app vẫn chạy đủ phần trò chuyện.
 - [ ] **Chưa biết ngày và địa điểm sự kiện** — hỏi anh Trường để ghi vào `HO-SO.md`.
 - [ ] **Chưa biết hình thức: thuê ngày hay nằm trong gói nào** — chưa có báo giá.
 - [ ] Thử bộ nhận dạng giọng nói với **37 bí danh tên thuốc** trên máy thật, ở chỗ ồn như
