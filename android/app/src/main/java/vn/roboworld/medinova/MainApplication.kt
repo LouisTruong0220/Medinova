@@ -91,6 +91,33 @@ class MainApplication : Application() {
          */
         @Volatile private var dangOManAI = false
 
+        /**
+         * CÒN CHỜ CÂU TRẢ LỜI CHO LƯỢT HỎI NÀY KHÔNG.
+         *
+         * ⚠ Đo trên máy thật 27/08/2026, lỗ mà cờ `dangOManAI` một mình KHÔNG bịt được:
+         *   bấm "Kết thúc" thì app đọc lời kết của Medinova trước rồi mới về màn chờ —
+         *   đo được **8 giây**. Suốt tám giây đó khách coi như đã đi rồi, nhưng app vẫn
+         *   còn ở màn Trò chuyện nên `dangOManAI` vẫn bật. Câu trả lời của mô hình về
+         *   kịp trong khoảng đó sẽ **cắt ngang lời cảm ơn** và đọc chuyện liều thuốc.
+         *
+         * Nên tách thêm một nấc: bấm "Kết thúc" là **thôi nhận câu trả lời** ngay lập
+         * tức, dù màn hình còn ở đó thêm mấy giây để đọc nốt lời kết.
+         */
+        @Volatile private var nhanCauTraLoi = false
+
+        /** Khách vừa hỏi một câu — từ giờ nhận câu trả lời cho lượt này. */
+        fun batDauLuotMoi() { nhanCauTraLoi = true }
+
+        /** Thôi chờ câu trả lời, nhưng KHÔNG cắt tiếng (app còn đang đọc lời kết). */
+        fun boCauDangCho() {
+            if (!nhanCauTraLoi) return
+            nhanCauTraLoi = false
+            Log.d(TAG, "Bỏ câu đang chờ — khách đã bấm Kết thúc")
+        }
+
+        /** Khách còn đang ở màn Giao tiếp AI không — chốt CỬA VÀO của câu hỏi. */
+        fun oManAI(): Boolean = dangOManAI
+
         /** Đã thăm dò được mô hình chưa — để `vaoCheDoAI` không gọi lại mỗi lượt khách. */
         @Volatile private var daThamDoAI = false
 
@@ -104,6 +131,7 @@ class MainApplication : Application() {
          */
         fun vaoCheDoAI() {
             dangOManAI = true
+            nhanCauTraLoi = false        // lượt khách mới, chưa ai hỏi gì
             Log.d(TAG, "Vào chế độ Giao tiếp AI")
             if (!daThamDoAI) thamDoAI()
         }
@@ -119,6 +147,7 @@ class MainApplication : Application() {
          */
         fun roiCheDoAI() {
             dangOManAI = false
+            nhanCauTraLoi = false
             dangChoNghe = false
             datMicro(true)
             RobotHelper.dungDoc()
@@ -126,8 +155,14 @@ class MainApplication : Application() {
             Log.d(TAG, "Rời chế độ Giao tiếp AI — đã tắt mic và cắt tiếng")
         }
 
-        /** Tầng hội thoại có được phép mở miệng lúc này không. */
-        fun choPhepNoi(): Boolean = dangOManAI
+        /**
+         * Tầng hội thoại có được phép mở miệng lúc này không — chốt CỬA RA.
+         *
+         * Hai điều kiện, thiếu một là im: khách còn ở màn Giao tiếp AI, **và** lượt hỏi
+         * này chưa bị bỏ. Điều kiện thứ hai là thứ chặn được câu về muộn trong tám giây
+         * app đang đọc lời kết — xem chú thích ở `nhanCauTraLoi`.
+         */
+        fun choPhepNoi(): Boolean = dangOManAI && nhanCauTraLoi
 
         fun batMicro() { dangChoNghe = true;  datMicro(false) }
         fun tatMicro() { dangChoNghe = false; datMicro(true) }
@@ -499,7 +534,7 @@ class MainApplication : Application() {
                mô hình trả lời về sau vài giây, lúc ấy khách đã bấm "Kết thúc" hoặc đã
                sang Xem thông tin / Du hành. Không có dòng này thì robot đọc nốt câu
                chuyện thuốc trên màn chờ, trước mặt người khách tiếp theo. */
-            if (!dangOManAI) { Log.d(TAG, "Đã rời màn Giao tiếp AI — bỏ câu '$cau'"); return }
+            if (!choPhepNoi()) { Log.d(TAG, "Không còn ở lượt hỏi này — bỏ câu '$cau'"); return }
             /* ⚠ CẮT CÂU ĐANG ĐỌC TRƯỚC ĐÃ — cả hai đường phát tiếng.
                Không cắt thì SkillApi xếp câu mới vào HÀNG ĐỢI: khách hỏi câu thứ hai
                mà robot còn đọc dở câu thứ nhất thì phải đứng nghe hết câu cũ rồi mới

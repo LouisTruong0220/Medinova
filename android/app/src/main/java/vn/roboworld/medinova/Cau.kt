@@ -175,6 +175,14 @@ object Cau {
     @JavascriptInterface
     fun roiAI() = MainApplication.roiCheDoAI()
 
+    /**
+     * Khách bấm "Kết thúc": THÔI CHỜ câu trả lời ngay, nhưng chưa cắt tiếng — app còn
+     * phải đọc nốt lời kết của Medinova (đo trên máy thật: 8 giây). Không có hàm này
+     * thì câu của mô hình về kịp trong tám giây đó sẽ cắt ngang lời cảm ơn.
+     */
+    @JavascriptInterface
+    fun boCauDangCho() = MainApplication.boCauDangCho()
+
     @JavascriptInterface
     fun batMic() = MainApplication.batMicro()
 

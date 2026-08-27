@@ -1108,6 +1108,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
   var micMo = false;
   var oManAI = false;   /* khách có đang ở màn Giao tiếp AI không — xem vaoAI/roiAI */
+  var nhanCauTraLoi = false;   /* con cho cau tra loi cho luot hoi nay khong — xem boCauDangCho */
   var dangNoi = null;
   var henDi = null;
 
@@ -1140,12 +1141,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
        mic và cắt cả hai đường phát tiếng. Ở đây chỉ cần dựng lại đủ để bộ thử
        tools/thu-tieng-va-du-hanh.mjs ĐẾM ĐƯỢC hai lệnh đó — lỗi nhóm này không hiện
        ra trong ảnh chụp màn hình, chỉ đếm lệnh mới thấy. */
-    vaoAI: function () { oManAI = true; },
+    vaoAI: function () { oManAI = true; nhanCauTraLoi = false; },
     roiAI: function () {
-      oManAI = false; micMo = false;
+      oManAI = false; nhanCauTraLoi = false; micMo = false;
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     },
-    choPhepNoi: function () { return oManAI; },
+    /* Bấm "Kết thúc": thôi chờ câu trả lời NGAY, nhưng không cắt tiếng — app còn đọc
+       nốt lời kết. Trên máy thật khoảng đó dài 8 giây, đủ để câu của mô hình về kịp. */
+    boCauDangCho: function () { nhanCauTraLoi = false; },
+    choPhepNoi: function () { return oManAI && nhanCauTraLoi; },
 
     batMic: function () { micMo = true; },
     tatMic: function () { micMo = false; },
@@ -1198,6 +1202,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
     /* ── ĐƯỜNG CHÍNH: chép đúng trình tự TraLoi.xuLy() ── */
     hoiRobot: function (cau) {
+      if (!oManAI) return;              /* chép theo chốt cửa vào của TraLoi.hoi */
+      nhanCauTraLoi = true;             /* mở cửa nhận câu trả lời cho ĐÚNG lượt này */
       setTimeout(function () { xuLy(String(cau || '').trim()); }, 300);
     }
   };
@@ -1224,7 +1230,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
        Câu hỏi tới đây SAU 300 ms (trên robot là vài giây chờ mô hình) — khách có thể
        đã bấm "Kết thúc" trong khoảng đó. Không có dòng này thì bản thử trên máy tính
        KHÔNG lộ ra được lỗi "robot đọc chuyện thuốc trên màn chờ". */
-    if (!oManAI) { console.log('[giả lập] đã rời màn Giao tiếp AI — bỏ câu:', cau); return; }
+    if (!oManAI || !nhanCauTraLoi) {
+      console.log('[giả lập] không còn ở lượt hỏi này — bỏ câu:', cau);
+      return;
+    }
 
     // ── Lớp 1–3: chặn bằng mã. Dùng lại đúng biểu thức trong khung-app.html.
     var chan = window.chanNoiBo ? window.chanNoiBo(cau) : null;
@@ -1773,6 +1782,13 @@ function moChat(){
  * bắn về sự kiện "đọc xong".
  */
 function ketThuc(){
+  /* ⚠ BỎ CÂU ĐANG CHỜ NGAY TỪ ĐÂY, đừng đợi veManCho().
+     Đo trên máy thật 27/08/2026: từ lúc bấm "Kết thúc" tới lúc thật sự về màn chờ mất
+     8 GIÂY, vì app còn đọc nốt lời kết. Suốt tám giây đó màn hình vẫn là mh-chat nên
+     `roiAI()` chưa chạy — câu trả lời của mô hình về kịp trong khoảng đó sẽ CẮT NGANG
+     lời cảm ơn và đọc chuyện liều thuốc. `boCauDangCho()` đóng cửa nhận câu trả lời mà
+     không đụng tới tiếng đang đọc, nên lời kết vẫn đọc trọn. */
+  try{ if(coCau() && CAU.boCauDangCho) CAU.boCauDangCho(); }catch(e){}
   themBong('robot', D.loi_ket);
   let daVe = false;
   const roiDi = () => { if(daVe) return; daVe = true; veManCho(); };

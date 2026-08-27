@@ -1595,6 +1595,13 @@ function moChat(){
  * bắn về sự kiện "đọc xong".
  */
 function ketThuc(){
+  /* ⚠ BỎ CÂU ĐANG CHỜ NGAY TỪ ĐÂY, đừng đợi veManCho().
+     Đo trên máy thật 27/08/2026: từ lúc bấm "Kết thúc" tới lúc thật sự về màn chờ mất
+     8 GIÂY, vì app còn đọc nốt lời kết. Suốt tám giây đó màn hình vẫn là mh-chat nên
+     `roiAI()` chưa chạy — câu trả lời của mô hình về kịp trong khoảng đó sẽ CẮT NGANG
+     lời cảm ơn và đọc chuyện liều thuốc. `boCauDangCho()` đóng cửa nhận câu trả lời mà
+     không đụng tới tiếng đang đọc, nên lời kết vẫn đọc trọn. */
+  try{ if(coCau() && CAU.boCauDangCho) CAU.boCauDangCho(); }catch(e){}
   themBong('robot', D.loi_ket);
   let daVe = false;
   const roiDi = () => { if(daVe) return; daVe = true; veManCho(); };

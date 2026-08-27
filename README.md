@@ -17,7 +17,7 @@ Mỗi chế độ có tiếng nói riêng: **rời chế độ nào là giọng 
 
 | | |
 |---|---|
-| Trạng thái | **ĐÃ CHẠY TRÊN ROBOT THẬT 27/08/2026** (SN 42DABA16). 63/63 tra cứu · 34/34 luật tiếng nói · 27/27 màn hình. Bản **1.3 chưa cài lên robot** (rút cáp rồi) và phần **du hành chưa cho robot chạy** — xem "Việc còn treo". |
+| Trạng thái | **ĐÃ CHẠY TRÊN ROBOT THẬT 27/08/2026** (SN 42DABA16). 63/63 tra cứu · 37/37 luật tiếng nói · 27/27 màn hình. Bản 1.3 **đã cài và chạy thử trên robot 27/08**; phần **du hành chưa cho robot chạy** — xem "Việc còn treo". |
 | APK | `apk/su-kien-medinova-v1.3.apk` (6,2 MB) |
 | Package | `vn.roboworld.medinova` — khác ba app Nova đang có, cài chung một máy được |
 | appId OrionStar | `app_814062e488ba410f9f56256fa5c6fb55` |
@@ -279,6 +279,38 @@ Chốt nằm ở **bốn** chỗ, cố ý trùng nhau:
 | `TraLoi.docMuc` | lối ra của nội dung thuốc |
 | `MainApplication.tuDoc` | lối ra của mọi câu app tự soạn |
 
+#### ⚠ Nấc thứ hai: `nhanCauTraLoi` — tám giây đọc lời kết
+
+Cờ `dangOManAI` một mình **chưa đủ**. Đo trên máy thật 27/08/2026: từ lúc bấm "Kết thúc"
+tới lúc thật sự về màn chờ mất **tám giây**, vì app còn đọc nốt lời kết của Medinova.
+Suốt tám giây đó màn hình vẫn là màn Trò chuyện nên `roiAI()` chưa chạy — câu trả lời của
+mô hình về kịp trong khoảng đó sẽ **cắt ngang lời cảm ơn** và đọc chuyện liều thuốc.
+
+Nên `choPhepNoi()` đòi **hai** điều: còn ở màn Giao tiếp AI **và** lượt hỏi này chưa bị bỏ.
+
+| Hàm | Khi nào | Làm gì |
+|---|---|---|
+| `TraLoi.hoi` → `batDauLuotMoi()` | khách vừa hỏi | mở cửa nhận câu trả lời cho đúng lượt này |
+| `ketThuc()` → `CAU.boCauDangCho()` | bấm "Kết thúc" | đóng cửa **ngay**, nhưng KHÔNG cắt tiếng — lời kết còn đang đọc |
+| `ve()` → `CAU.roiAI()` | rời màn thật sự | hạ cả hai cờ, tắt mic, cắt cả hai đường phát tiếng |
+
+Đo lại sau khi vá — hỏi một câu phải qua mô hình rồi bấm "Kết thúc" ngay:
+
+```
+12:13:01.250  Bỏ câu đang chờ — khách đã bấm Kết thúc
+12:13:01.267  Đọc: Cảm ơn Quý khách đã quan tâm…
+12:13:01.592  hoiMoHinh: status=1 · content=CH_ID: C2      ← câu thuốc về TỚI NƠI
+12:13:01.592  Mô hình trả lời muộn, khách đã rời màn Giao tiếp AI — bỏ
+12:13:09.355  Rời chế độ Giao tiếp AI — đã tắt mic và cắt tiếng
+```
+
+Chênh **342 ms**.
+
+⚠ **Còn một chuyện chưa sửa:** bấm "Kết thúc" *giữa lúc robot đang đọc dở một câu* thì lời
+kết chỉ phát được ~0,5 giây rồi đứt — sự kiện "đọc xong" của câu vừa bị cắt chạy nhầm vào
+hàm gọi-khi-xong của lời kết, kéo `veManCho()` chạy sớm. Không nguy hiểm (khách đã bấm
+thoát thì robot im sớm là đúng ý) nhưng lời kết của Medinova bị mất.
+
 Thêm hai lớp bên màn hình: `window.hienMuc` và `window.hienCauCuaApp` không vẽ gì khi
 đã rời màn Trò chuyện — không thì lượt khách sau vào thấy bong bóng của người trước.
 
@@ -403,7 +435,7 @@ Kho cũng có **37 bí danh tên thuốc** cho bộ nhận dạng giọng nói: 
 ```powershell
 node tools\thu-tim-kiem.mjs           # 61 câu — nội dung câu trả lời
 node tools\thu-tim-kiem.mjs -v        # kèm điểm số từng ứng viên
-node tools\thu-tieng-va-du-hanh.mjs   # 34 luật tiếng nói & vòng du hành
+node tools\thu-tieng-va-du-hanh.mjs   # 37 luật tiếng nói & vòng du hành
 node tools\soi-man-hinh.mjs           # chụp 21 màn ở đúng 1920x1080
 ```
 
@@ -484,7 +516,7 @@ su-kien-medinova/
     build-apk.ps1       Build APK bằng dòng lệnh, tự trỏ JDK 17
     cai-len-robot.ps1   Cài lên robot · -LayNhatKy để kéo nhật ký về
     thu-tim-kiem.mjs         61 phép thử tra cứu — CHẠY SAU MỖI LẦN SỬA
-    thu-tieng-va-du-hanh.mjs 34 luật tiếng nói & vòng du hành — CHẠY SAU MỖI LẦN SỬA
+    thu-tieng-va-du-hanh.mjs 37 luật tiếng nói & vòng du hành — CHẠY SAU MỖI LẦN SỬA
     soi-man-hinh.mjs         Chụp 21 màn hình ở đúng 1920×1080 + tự bắt lỗi bố cục
   apk/                  APK đã đóng gói
 ```

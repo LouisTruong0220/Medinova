@@ -355,10 +355,20 @@ await kiem('vao man Tro chuyen -> goi vaoAI TRUOC khi mo mic', async () => {
   return (iMic < 0 || iMic > iVao) ? true : `thu tu goi: ${ds.join(' → ')}`;
 }, 'AI chi duoc danh thuc khi khach vao dung man do, va truoc khi mo mic');
 
-await kiem('trong man Tro chuyen -> duoc phep noi', async () => {
+/* ⚠ `choPhepNoi()` là chốt CỬA RA, không phải "đang ở màn nào". Nó đòi HAI điều:
+     còn ở màn Giao tiếp AI, VÀ lượt hỏi này chưa bị bỏ. Nên vừa vào màn mà chưa ai
+     hỏi gì thì nó phải là false — chưa có câu nào đang chờ để mà nói. */
+await kiem('vua vao man, chua ai hoi -> chua co gi de noi', async () => {
+  const g = await trang.evaluate(() => CAU.choPhepNoi());
+  return g === false ? true : `choPhepNoi=${g}`;
+}, 'Chot cua ra doi phai co mot luot hoi dang cho');
+
+await kiem('hoi mot cau -> duoc phep noi', async () => {
+  await trang.evaluate(() => hoiNgay('fluomizin là thuốc gì'));
   const g = await trang.evaluate(() => CAU.choPhepNoi());
   return g === true ? true : `choPhepNoi=${g}`;
-}, 'Trong man Giao tiep AI thi tang hoi thoai moi duoc mo mieng');
+}, 'Trong man Giao tiep AI, hoi xong thi tang hoi thoai moi duoc mo mieng');
+await trang.waitForTimeout(700);
 
 /* Cái lỗ chính: hỏi xong RỜI MÀN NGAY, trước khi câu trả lời kịp về.
    ⚠ ĐẾM Ở window.hienMuc / window.hienCauCuaApp chứ KHÔNG đếm ở CAU.doc: tầng trả
@@ -385,6 +395,36 @@ await kiem('cau tra loi ve MUON -> tang hoi thoai IM HAN', async () => {
   const n = await trang.evaluate(() => window.__traLoiMuon);
   return n === 0 ? true : `tang hoi thoai van tra loi ${n} lan sau khi khach da bo di`;
 }, 'Mo hinh tra loi ve sau vai giay — luc do khach da bo di, robot phai IM');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Lỗ chỉ máy thật mới lộ (27/08/2026): bấm "Kết thúc" thì app còn đọc nốt LỜI KẾT
+   của Medinova — đo được TÁM GIÂY. Suốt tám giây đó màn hình vẫn là mh-chat nên
+   `roiAI()` chưa chạy. Câu trả lời của mô hình về kịp trong khoảng đó sẽ CẮT NGANG
+   lời cảm ơn và đọc chuyện liều thuốc.
+   ⚠ Phép thử này KHÔNG được gọi veManCho() — phải bấm đúng nút "Kết thúc" thì mới
+     tái hiện được khoảng tám giây đó.
+   ═══════════════════════════════════════════════════════════════════════ */
+await trang.evaluate(() => moChat());
+await trang.waitForTimeout(2200);
+await trang.evaluate(() => {
+  window.__traLoiMuon = 0;
+  hoiNgay('fluomizin bảo quản bao nhiêu độ');
+  ketThuc();                       /* bấm Kết thúc — app bắt đầu đọc lời kết */
+});
+await trang.waitForTimeout(1200);
+
+await kiem('bam Ket thuc -> bo cau dang cho NGAY', async () => {
+  const ds = await nk();
+  return ds.includes('boCauDangCho') ? true : `da goi: ${ds.join(' → ')}`;
+}, 'Phai thoi cho cau tra loi ngay luc bam, khong doi doc xong loi ket');
+
+await kiem('bam Ket thuc -> cau ve muon KHONG cat ngang loi ket', async () => {
+  const n = await trang.evaluate(() => window.__traLoiMuon);
+  return n === 0 ? true : `tang hoi thoai van tra loi ${n} lan trong luc doc loi ket`;
+}, 'Do may that: tu luc bam Ket thuc toi luc ve man cho mat 8 giay');
+
+await trang.evaluate(() => veManCho());
+await trang.waitForTimeout(300);
 
 await kiem('ngoai man Tro chuyen -> KHONG duoc phep noi', async () => {
   const g = await trang.evaluate(() => CAU.choPhepNoi());

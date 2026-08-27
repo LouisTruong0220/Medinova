@@ -72,10 +72,13 @@ object TraLoi {
            đường nói miệng (onASRResult đã lọc bằng `dangChoNghe`) nhưng KHÔNG thừa ở
            đường gõ chữ: `hoiRobot()` là hàm JavascriptInterface, lớp web gọi được từ
            bất kỳ màn nào — và một lần gõ nhầm chỗ là robot mở miệng sai chế độ. */
-        if (!MainApplication.choPhepNoi()) {
+        if (!MainApplication.oManAI()) {
             Log.d(TAG, "Ngoài màn Giao tiếp AI — bỏ câu hỏi '$cau'")
             return
         }
+        /* Mở cửa nhận câu trả lời cho ĐÚNG lượt này. Bấm "Kết thúc" là đóng lại ngay,
+           kể cả khi màn hình còn ở đó thêm mấy giây để đọc lời kết. */
+        MainApplication.batDauLuotMoi()
         RobotHelper.dungDoc()
         MainApplication.dungTiengAgent()
         tho.execute { xuLy(cau) }
