@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
             requestPermissions(arrayOf(q), 1001)
         } else {
             Log.d("MedWeb", "Đã có quyền micro")
-            MainApplication.tatMicro()
+            MainApplication.roiCheDoAI()
         }
     }
 
@@ -113,14 +113,14 @@ class MainActivity : AppCompatActivity() {
              * cả gian hàng. Lớp web tự bật mic khi khách chạm vào màn hình để trò
              * chuyện, và tắt lại khi về màn chờ — xem moChat() / veManCho().
              */
-            if (duoc) MainApplication.tatMicro()
+            if (duoc) MainApplication.roiCheDoAI()
         }
     }
 
-    /** Ra khỏi tiền cảnh thì đóng mic lại, khỏi nghe lén gian hàng. */
+    /** Ra khỏi tiền cảnh thì câm tiếng và đóng mic, khỏi nghe lén gian hàng. */
     override fun onPause() {
         super.onPause()
-        MainApplication.tatMicro()
+        MainApplication.roiCheDoAI()
     }
 
     /** Chạy toàn màn hình — robot không có thanh trạng thái để khách bấm nhầm. */

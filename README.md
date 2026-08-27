@@ -13,15 +13,16 @@ Rời màn chờ là vào **trang chính có ba lựa chọn**:
 | 💬 **Trò chuyện với em** | Hỏi bằng lời hoặc gõ chữ, có mic và mô hình AI |
 
 Mỗi chế độ có tiếng nói riêng: **rời chế độ nào là giọng của chế độ đó tắt ngay.**
+**Mic và mô hình AI chỉ bật trong Trò chuyện** — thoát ra là cắt giọng và tắt mic luôn.
 
 | | |
 |---|---|
-| Trạng thái | **ĐÃ CHẠY TRÊN ROBOT THẬT 27/08/2026** (SN 42DABA16). 63/63 tra cứu · 24/24 luật tiếng nói · 27/27 màn hình. Phần **du hành chưa cho robot chạy** — xem "Việc còn treo". |
-| APK | `apk/su-kien-medinova-v1.2.apk` (6,2 MB) |
+| Trạng thái | **ĐÃ CHẠY TRÊN ROBOT THẬT 27/08/2026** (SN 42DABA16). 63/63 tra cứu · 34/34 luật tiếng nói · 27/27 màn hình. Bản **1.3 chưa cài lên robot** (rút cáp rồi) và phần **du hành chưa cho robot chạy** — xem "Việc còn treo". |
+| APK | `apk/su-kien-medinova-v1.3.apk` (6,2 MB) |
 | Package | `vn.roboworld.medinova` — khác ba app Nova đang có, cài chung một máy được |
 | appId OrionStar | `app_814062e488ba410f9f56256fa5c6fb55` |
 | Nội dung | 37 cặp hỏi–đáp: 16 Fluomizin · 17 Gynoflor · 4 câu chung |
-| Du hành | 5 điểm `Diem 1`..`Diem 5` · 5 câu chào mừng · vòng tròn không dừng |
+| Du hành | 5 điểm `Diem 1`..`Diem 5` · 5 câu chào mừng · vòng tròn, **tới điểm là đi tiếp ngay, không đứng chờ** |
 | Nguồn nội dung | Medinova gửi Zalo 21/08/2026 — `10-project/Medinova/tu-lieu/` |
 | Biểu cảm | Anh Trường gửi 26/08/2026 — xem `bieu-cam/NGUON.md` |
 | Hồ sơ dự án | [`10-project/Medinova/HO-SO.md`](../../10-project/Medinova/HO-SO.md) |
@@ -193,8 +194,16 @@ Thẻ **🚶 Du hành** ở trang chính. Robot rời gian hàng, đi **vòng tr
 biểu cảm mặt cười; góc trên trái có năm chấm cho biết đang ở chặng nào.
 
 Mỗi chặng đọc **một câu chào khác nhau** (năm câu, xoay vòng) — người đứng gần lối đi
-không nghe lặp cùng một câu suốt buổi. Tới nơi thì đọc thêm câu mời ghé gian hàng, nghỉ
-bốn giây, rồi đi tiếp.
+không nghe lặp cùng một câu suốt buổi.
+
+⚠ **Tới điểm là đi tiếp NGAY, không đứng chờ** (anh Trường chốt 27/08/2026). Bản trước
+đứng lại mỗi điểm: đọc một câu mời ghé gian hàng rồi nghỉ thêm bốn giây. Ở lối đi hội chợ
+đó là robot đứng chắn đường bốn giây một lần, mà chính lúc đứng yên nó lại giống một cái
+máy hỏng hơn là một đại sứ thương hiệu.
+
+Vì thế câu `cau_diem` trong `noi-dung.json` **nay không dùng tới** — đọc rồi đi ngay thì
+nó bị câu chào của chặng sau cắt ngang sau đúng một nhịp. Giữ lại trường đó phòng khi hãng
+đổi kịch bản.
 
 Hai nút dưới màn hình: **Dừng, về gian hàng** và **Sang điểm tiếp theo**.
 
@@ -219,7 +228,7 @@ người muốn hỏi chuyện.
 
 | Luật | Làm ở đâu |
 |---|---|
-| ① Chỉ phát tiếng trong đúng chế độ đang chạy | cờ `dangChoNghe` (Kotlin) + `ve()` (web) |
+| ① Chỉ phát tiếng trong đúng chế độ đang chạy | cờ `dangOManAI` (Kotlin) + `ve()` (web) |
 | ② Thoát ra khỏi chế độ → **dừng giọng ngay**, không đọc nốt câu | `ve()` gọi `dungDoc()` mỗi lần đổi màn |
 | ③ Chuyển sang câu mới → **ngắt câu cũ ngay**, không xếp hàng đợi | `doc()` gọi `dungDoc(true)` trước; `TraLoi.hoi` và `tuDoc` cắt thêm lần nữa bên Kotlin |
 
@@ -230,6 +239,55 @@ thì khách bấm nút gợi ý thứ hai phải đứng nghe hết câu trả l
 Mọi lệnh cắt đều phải cắt **cả hai đường phát tiếng**: `SkillApi.stopTTS` (app tự đọc) và
 `AgentCore.stopTTS` (AgentOS tự đáp). Cắt một đường thôi thì có lúc bấm Kết thúc mà robot
 vẫn nói nốt câu, người bấm tưởng máy treo rồi bấm loạn thêm mấy nút nữa.
+
+### Luật ④ — mic và AI chỉ sống trong màn Trò chuyện (anh Trường chốt 27/08/2026)
+
+> *"Chỉ bật mic và bật AI khi truy cập vào chế độ giao tiếp AI. Khi thoát ra sẽ kết thúc
+> giọng nói và tắt mic luôn."*
+
+⚠ **Mic không phải là tất cả.** Ba thứ khác nhau, phải bật/tắt cùng nhau:
+
+| | Là gì | Bật/tắt ở đâu |
+|---|---|---|
+| ① micro | có thu tiếng không | `CAU.batMic` / `tatMic` → `dangChoNghe` |
+| ② nghe tự do của hãng | có bắt lời người đi ngang không | `isEnableWakeFree`, bám theo ① |
+| ③ **quyền mở miệng của tầng AI** | tầng hội thoại có được nói không | `CAU.vaoAI` / `roiAI` → `dangOManAI` |
+
+**③ là cái lỗ khó thấy nhất.** Tầng hội thoại chạy trên luồng phụ: mô hình trả lời về sau
+vài giây, lúc đó khách đã bấm "Kết thúc". Không có ③ thì robot đứng đọc chuyện liều thuốc
+**trên màn chờ**, trước mặt người khách tiếp theo.
+
+⚠ **Vì sao không gộp ① với ③ làm một cờ:** mic chỉ mở khi mô hình đã trả lời được
+(`agentSanSang`). Khách vào màn Trò chuyện lúc đường lên đám mây chưa thông thì mic đóng
+nhưng họ vẫn **gõ chữ** hỏi được — lấy `dangChoNghe` làm chốt cho phép nói là bịt luôn cả
+đường gõ.
+
+`ve()` là **chỗ duy nhất** gọi `vaoAI` / `roiAI`, cố ý: mọi đường vào và ra khỏi màn Trò
+chuyện đều đi qua nó, kể cả đường tự về màn chờ khi hết giờ vắng khách. Rải `batMic`/
+`tatMic` ở từng nút là kiểu gì cũng sót một đường.
+
+**AI cũng chỉ được đánh thức ở đây.** Trước bản 1.3, app thăm dò mô hình 4 giây sau khi
+khởi động — tức robot đứng ở màn chờ chiếu banner mà bên dưới đã có một lượt gọi lên đám
+mây. Nay `vaoCheDoAI()` mới gọi `thamDoAI()`, và chỉ gọi lại nếu lần trước chưa thông.
+
+Chốt nằm ở **bốn** chỗ, cố ý trùng nhau:
+
+| Chỗ | Chặn cái gì |
+|---|---|
+| `TraLoi.hoi` | câu hỏi gõ vào từ màn khác |
+| `TraLoi.docCauTraLoi` | câu mô hình trả về muộn — bỏ trước khi ghi nhật ký |
+| `TraLoi.docMuc` | lối ra của nội dung thuốc |
+| `MainApplication.tuDoc` | lối ra của mọi câu app tự soạn |
+
+Thêm hai lớp bên màn hình: `window.hienMuc` và `window.hienCauCuaApp` không vẽ gì khi
+đã rời màn Trò chuyện — không thì lượt khách sau vào thấy bong bóng của người trước.
+
+### AgentOS tự nói thì cắt ở MỌI chế độ
+
+Bản trước chỉ cắt khi đang ở màn Trò chuyện. Nếu AgentOS mở miệng lúc robot **đang du
+hành** hoặc **đang đọc mục Xem thông tin** thì không ai cắt nó — nó chen ngang đúng vào
+giữa câu chào mừng của chính app. Từ bản 1.3, mẩu chữ nào không phải của app là cắt,
+bất kể đang ở chế độ nào.
 
 ### Chặn "trả lời hai lần"
 
@@ -345,7 +403,7 @@ Kho cũng có **37 bí danh tên thuốc** cho bộ nhận dạng giọng nói: 
 ```powershell
 node tools\thu-tim-kiem.mjs           # 61 câu — nội dung câu trả lời
 node tools\thu-tim-kiem.mjs -v        # kèm điểm số từng ứng viên
-node tools\thu-tieng-va-du-hanh.mjs   # 17 luật tiếng nói & vòng du hành
+node tools\thu-tieng-va-du-hanh.mjs   # 34 luật tiếng nói & vòng du hành
 node tools\soi-man-hinh.mjs           # chụp 21 màn ở đúng 1920x1080
 ```
 
@@ -426,7 +484,7 @@ su-kien-medinova/
     build-apk.ps1       Build APK bằng dòng lệnh, tự trỏ JDK 17
     cai-len-robot.ps1   Cài lên robot · -LayNhatKy để kéo nhật ký về
     thu-tim-kiem.mjs         61 phép thử tra cứu — CHẠY SAU MỖI LẦN SỬA
-    thu-tieng-va-du-hanh.mjs 17 luật tiếng nói & vòng du hành — CHẠY SAU MỖI LẦN SỬA
+    thu-tieng-va-du-hanh.mjs 34 luật tiếng nói & vòng du hành — CHẠY SAU MỖI LẦN SỬA
     soi-man-hinh.mjs         Chụp 21 màn hình ở đúng 1920×1080 + tự bắt lỗi bố cục
   apk/                  APK đã đóng gói
 ```

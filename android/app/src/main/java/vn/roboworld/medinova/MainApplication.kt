@@ -75,6 +75,60 @@ class MainApplication : Application() {
          */
         @Volatile private var dangChoNghe = false
 
+        /**
+         * KHÁCH CÓ ĐANG Ở MÀN GIAO TIẾP AI KHÔNG — cờ RỘNG HƠN `dangChoNghe`.
+         *
+         * ⚠ Vì sao phải có hai cờ chứ không dùng một: `dangChoNghe` là **mic**, mà mic
+         *   chỉ mở khi mô hình đã trả lời được (`agentSanSang`). Khách vào màn trò
+         *   chuyện lúc đường lên đám mây chưa thông thì mic đóng, nhưng họ vẫn GÕ CHỮ
+         *   hỏi được — dùng `dangChoNghe` làm chốt cho phép nói là bịt luôn cả đường gõ.
+         *
+         * Cờ này mở khi vào màn Giao tiếp AI, đóng ngay khi rời màn đó. Nó là chốt cho
+         * phép **mở miệng**: mọi câu trả lời của tầng hội thoại (TraLoi, ba lớp chặn)
+         * đều phải qua nó. Câu trả lời của mô hình về muộn vài giây, trong lúc đó khách
+         * đã bấm "Kết thúc" — không có cờ này thì robot đứng đọc chuyện liều thuốc trên
+         * màn chờ, trước mặt người khách tiếp theo.
+         */
+        @Volatile private var dangOManAI = false
+
+        /** Đã thăm dò được mô hình chưa — để `vaoCheDoAI` không gọi lại mỗi lượt khách. */
+        @Volatile private var daThamDoAI = false
+
+        /**
+         * VÀO CHẾ ĐỘ GIAO TIẾP AI — anh Trường chốt 27/08/2026: mic và AI **chỉ** bật
+         * khi khách thật sự vào màn này, không bật sẵn từ lúc mở app.
+         *
+         * Ở đây mới là lúc đánh thức mô hình. Trước đây app thăm dò mô hình sau khi khởi
+         * động 4 giây — tức là robot đứng ở màn chờ chiếu banner mà bên dưới đã có một
+         * lượt gọi lên đám mây, và `isEnableWakeFree` thì phụ thuộc trạng thái mic.
+         */
+        fun vaoCheDoAI() {
+            dangOManAI = true
+            Log.d(TAG, "Vào chế độ Giao tiếp AI")
+            if (!daThamDoAI) thamDoAI()
+        }
+
+        /**
+         * RỜI CHẾ ĐỘ GIAO TIẾP AI — "khi thoát ra sẽ kết thúc giọng nói và tắt mic luôn".
+         *
+         * Bốn việc, thiếu một là hở:
+         *   ① hạ cờ cho phép nói  → câu trả lời đang trên đường về bị vứt, không đọc
+         *   ② tắt mic + nghe tự do → robot thôi bắt lời người đi ngang
+         *   ③ cắt SkillApi        → câu app đang đọc dở đứt ngay, không đọc nốt
+         *   ④ cắt AgentCore       → câu AgentOS tự đáp cũng đứt ngay
+         */
+        fun roiCheDoAI() {
+            dangOManAI = false
+            dangChoNghe = false
+            datMicro(true)
+            RobotHelper.dungDoc()
+            dungTiengAgent()
+            Log.d(TAG, "Rời chế độ Giao tiếp AI — đã tắt mic và cắt tiếng")
+        }
+
+        /** Tầng hội thoại có được phép mở miệng lúc này không. */
+        fun choPhepNoi(): Boolean = dangOManAI
+
         fun batMicro() { dangChoNghe = true;  datMicro(false) }
         fun tatMicro() { dangChoNghe = false; datMicro(true) }
 
@@ -263,12 +317,15 @@ class MainApplication : Application() {
          * tuần. **Mọi phép kiểm "có hàm không" đều đánh lừa.**
          */
         private fun thamDoAI() {
-            Handler(Looper.getMainLooper()).postDelayed({
+            Handler(Looper.getMainLooper()).post {
                 hoiMoHinh(listOf(LLMMessage(Role.USER, "Xin chào"))) { chu, loi ->
                     Log.d(TAG, "Thăm dò AI: ${if (chu != null) "THÔNG — $chu" else "chưa thông — $loi"}")
+                    /* Thông rồi thì thôi, lượt khách sau không gọi lại. Chưa thông thì
+                       để nguyên cờ — lượt sau thử lại, biết đâu mạng gian hàng đã lên. */
+                    if (chu != null) daThamDoAI = true
                     Cau.baoAISanSang(chu != null)
                 }
-            }, 4_000L)   // chờ Agent SDK bind xong rồi mới thử
+            }
         }
 
         fun thongTinAI(): String {
@@ -437,6 +494,12 @@ class MainApplication : Application() {
          */
         fun tuDoc(cau: String) {
             if (cau.isBlank()) return
+            /* ⚠ CHỐT "CHỈ NÓI TRONG ĐÚNG CHẾ ĐỘ ĐÓ". Hàm này là lối ra duy nhất của
+               tầng hội thoại (TraLoi + ba lớp chặn), mà tầng đó chạy trên LUỒNG PHỤ:
+               mô hình trả lời về sau vài giây, lúc ấy khách đã bấm "Kết thúc" hoặc đã
+               sang Xem thông tin / Du hành. Không có dòng này thì robot đọc nốt câu
+               chuyện thuốc trên màn chờ, trước mặt người khách tiếp theo. */
+            if (!dangOManAI) { Log.d(TAG, "Đã rời màn Giao tiếp AI — bỏ câu '$cau'"); return }
             /* ⚠ CẮT CÂU ĐANG ĐỌC TRƯỚC ĐÃ — cả hai đường phát tiếng.
                Không cắt thì SkillApi xếp câu mới vào HÀNG ĐỢI: khách hỏi câu thứ hai
                mà robot còn đọc dở câu thứ nhất thì phải đứng nghe hết câu cũ rồi mới
@@ -708,14 +771,15 @@ class MainApplication : Application() {
                          * Cắt NGAY từ mẩu chữ đầu tiên, đừng đợi `final`: đợi thì khách đã
                          * nghe hết câu bịa rồi.
                          */
-                        if (dangChoNghe) {
-                            Log.w(TAG, "AgentOS tự trả lời '$chu' — cắt tiếng")
-                            runCatching { AgentCore.stopTTS() }
-                            return false          // và KHÔNG đẩy lên màn hình
-                        }
-
-                        Cau.guiLoiNoi("robot", chu, t.final)
-                        return false
+                        /* ⚠ CẮT Ở MỌI CHẾ ĐỘ, không chỉ trong màn Trò chuyện (sửa
+                           27/08/2026). Bản trước chỉ cắt khi `dangChoNghe`, nên nếu
+                           AgentOS mở miệng lúc robot đang du hành hoặc đang đọc mục
+                           Xem thông tin thì không ai cắt nó — nó chen ngang đúng vào
+                           giữa câu chào mừng của chính app. Tới được đây nghĩa là câu
+                           này KHÔNG PHẢI của app; app là thứ duy nhất được phép nói. */
+                        Log.w(TAG, "AgentOS tự trả lời '$chu' — cắt tiếng")
+                        runCatching { AgentCore.stopTTS() }
+                        return false              // và KHÔNG đẩy lên màn hình
                     }
                 })
             }
@@ -724,6 +788,9 @@ class MainApplication : Application() {
             override fun onExecuteAction(action: Action, params: Bundle?): Boolean = false
         }
 
-        thamDoAI()
+        /* ⚠ CỐ Ý KHÔNG thăm dò mô hình ở đây nữa (anh Trường chốt 27/08/2026).
+           AI chỉ được đánh thức khi khách vào màn Giao tiếp AI — xem vaoCheDoAI().
+           Trước đây app gọi thăm dò 4 giây sau khi khởi động, tức robot đứng ở màn
+           chờ chiếu banner mà bên dưới đã có một lượt gọi lên đám mây. */
     }
 }

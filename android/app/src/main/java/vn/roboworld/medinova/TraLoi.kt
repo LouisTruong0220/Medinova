@@ -68,6 +68,14 @@ object TraLoi {
     fun hoi(cauHoi: String) {
         val cau = cauHoi.trim()
         if (cau.length < 2) return
+        /* Ngoài màn Giao tiếp AI thì không có câu hỏi nào là hợp lệ. Chốt này thừa ở
+           đường nói miệng (onASRResult đã lọc bằng `dangChoNghe`) nhưng KHÔNG thừa ở
+           đường gõ chữ: `hoiRobot()` là hàm JavascriptInterface, lớp web gọi được từ
+           bất kỳ màn nào — và một lần gõ nhầm chỗ là robot mở miệng sai chế độ. */
+        if (!MainApplication.choPhepNoi()) {
+            Log.d(TAG, "Ngoài màn Giao tiếp AI — bỏ câu hỏi '$cau'")
+            return
+        }
         RobotHelper.dungDoc()
         MainApplication.dungTiengAgent()
         tho.execute { xuLy(cau) }
@@ -182,6 +190,13 @@ object TraLoi {
     private val DONG_ID = Regex("""CH_ID\s*:\s*([A-Za-z0-9_]+)""", RegexOption.IGNORE_CASE)
 
     private fun docCauTraLoi(cau: String, muc: String, ungVien: JSONArray, chuGoc: String) {
+        /* Cửa vào của đường DÀI NHẤT: câu này vừa từ đám mây về, khách đã đợi vài giây
+           và có thể đã bỏ đi. Chặn ngay ở đây thì khỏi ghi nhật ký một lượt trả lời mà
+           không ai nghe. Hai lối ra bên dưới (tuDoc, docMuc) vẫn giữ chốt riêng. */
+        if (!MainApplication.choPhepNoi()) {
+            Log.d(TAG, "Mô hình trả lời muộn, khách đã rời màn Giao tiếp AI — bỏ")
+            return
+        }
         val khop = DONG_ID.find(chuGoc)
         val ma = khop?.groupValues?.get(1)?.uppercase().orEmpty()
         var dan = DONG_ID.replace(chuGoc, "").trim()
@@ -256,6 +271,14 @@ object TraLoi {
      * sao là có ngày hai bên lệch nhau sau một lần hãng sửa tài liệu.
      */
     private fun docMuc(id: String, cauDan: String) {
+        /* ⚠ Khách đã rời màn Giao tiếp AI thì KHÔNG đọc nữa — kể cả khi câu trả lời đã
+           tra xong và đúng. Đây là lối ra thứ hai của tầng hội thoại (lối kia là
+           MainApplication.tuDoc, cũng có đúng chốt này). Bỏ một trong hai là có ngày
+           robot đứng đọc chuyện liều thuốc trên màn chờ. */
+        if (!MainApplication.choPhepNoi()) {
+            Log.d(TAG, "Đã rời màn Giao tiếp AI — không đọc mục '$id'")
+            return
+        }
         val noiDung = Cau.layCauDoc(id)
         if (noiDung.isBlank()) {
             Log.w(TAG, "Kho không trả về nội dung cho id '$id' — đọc câu dự phòng")

@@ -1107,6 +1107,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   'use strict';
 
   var micMo = false;
+  var oManAI = false;   /* khách có đang ở màn Giao tiếp AI không — xem vaoAI/roiAI */
   var dangNoi = null;
   var henDi = null;
 
@@ -1134,7 +1135,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
       if (window.robotDocXong) window.robotDocXong();
     },
 
-    /* ── Micro ── */
+    /* ── Micro & ranh giới chế độ Giao tiếp AI ──
+       Trên máy thật `vaoAI` đánh thức mô hình, `roiAI` hạ cờ cho phép mở miệng, tắt
+       mic và cắt cả hai đường phát tiếng. Ở đây chỉ cần dựng lại đủ để bộ thử
+       tools/thu-tieng-va-du-hanh.mjs ĐẾM ĐƯỢC hai lệnh đó — lỗi nhóm này không hiện
+       ra trong ảnh chụp màn hình, chỉ đếm lệnh mới thấy. */
+    vaoAI: function () { oManAI = true; },
+    roiAI: function () {
+      oManAI = false; micMo = false;
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    },
+    choPhepNoi: function () { return oManAI; },
+
     batMic: function () { micMo = true; },
     tatMic: function () { micMo = false; },
     micDangMo: function () { return micMo; },
@@ -1207,6 +1219,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
   function xuLy(cau) {
     if (cau.length < 2) return;
+
+    /* ⚠ Chốt "chỉ nói trong đúng chế độ đó", chép theo TraLoi.hoi + docCauTraLoi.
+       Câu hỏi tới đây SAU 300 ms (trên robot là vài giây chờ mô hình) — khách có thể
+       đã bấm "Kết thúc" trong khoảng đó. Không có dòng này thì bản thử trên máy tính
+       KHÔNG lộ ra được lỗi "robot đọc chuyện thuốc trên màn chờ". */
+    if (!oManAI) { console.log('[giả lập] đã rời màn Giao tiếp AI — bỏ câu:', cau); return; }
 
     // ── Lớp 1–3: chặn bằng mã. Dùng lại đúng biểu thức trong khung-app.html.
     var chan = window.chanNoiBo ? window.chanNoiBo(cau) : null;
@@ -1499,7 +1517,17 @@ function ve(id){
      hết giờ. Không có hai dòng này thì bấm "Kết thúc" xong robot vẫn còn nói lải
      nhải một câu về liều thuốc trước mặt người khách tiếp theo. */
   if(id !== manDang) dungDoc();
-  if(id !== 'mh-chat' && micMo) dongMic();
+
+  /* ⚠ VÀO / RỜI CHẾ ĐỘ GIAO TIẾP AI — anh Trường chốt 27/08/2026: mic và AI CHỈ bật
+     khi khách thật sự vào màn đó, thoát ra là cắt giọng và tắt mic luôn.
+     Đặt ở đây, MỘT chỗ duy nhất, thay vì rải batMic/tatMic ở từng nút: mọi đường vào
+     và ra khỏi màn trò chuyện đều đi qua ve(), kể cả đường về màn chờ do hết giờ vắng
+     khách. Rải ra là kiểu gì cũng sót một đường.
+     ⚠ Gọi tatMic() KHÔNG đủ: nó chỉ đóng micro. CAU.roiAI() còn hạ cờ cho phép mở
+     miệng bên Kotlin — nếu không, câu trả lời của mô hình về muộn vài giây vẫn được
+     đọc, và robot đứng nói chuyện liều thuốc trên màn chờ. */
+  if(id !== 'mh-chat' && manDang === 'mh-chat') roiCheDoAI();
+  if(id === 'mh-chat' && manDang !== 'mh-chat') vaoCheDoAI();
 
   document.querySelectorAll('.man-hinh').forEach(e => e.classList.toggle('hien', e.id === id));
   manDang = id;
@@ -1765,8 +1793,9 @@ function veManCho(){
    CHẾ ĐỘ DU HÀNH
 
    Robot rời gian hàng, đi vòng tròn KHÔNG DỪNG qua năm điểm Diem 1..Diem 5,
-   vừa đi vừa đọc câu chào mừng. Tới mỗi điểm thì đọc thêm một câu, nghỉ vài
-   giây, rồi đi tiếp sang điểm sau; hết điểm thứ năm thì quay lại điểm một.
+   vừa đi vừa đọc câu chào mừng. Tới điểm nào là ĐI TIẾP NGAY sang điểm sau, KHÔNG
+   đứng chờ (anh Trường chốt 27/08/2026 — xem toiNoi); hết điểm thứ năm thì quay
+   lại điểm một. Mỗi chặng một câu chào khác nhau, xoay vòng theo số thứ tự chặng.
 
    ⚠ Trong suốt chế độ này MIC ĐÓNG và AI KHÔNG ĐƯỢC MỞ MIỆNG. Robot đang đi
      giữa lối đi đông người: nghe tự do nghĩa là nó bắt lời người qua đường rồi
@@ -1832,19 +1861,28 @@ function goiDiChuyen(tenDiem){
   henChang = setTimeout(() => window.baoDiChuyen('toi-noi', ''), 2500);
 }
 
+/**
+ * Tới một điểm → ĐI TIẾP NGAY. Anh Trường chốt 27/08/2026:
+ * *"ở mỗi điểm Robot sẽ di chuyển tiếp tục luôn, không dừng lại tại các điểm chờ"*.
+ *
+ * Bản trước đứng lại mỗi điểm: đọc một câu mời rồi nghỉ thêm 4 giây. Ở lối đi hội chợ
+ * đó là robot đứng chắn đường bốn giây một lần, mà chính lúc đứng yên nó lại giống một
+ * cái máy hỏng hơn là một đại sứ thương hiệu. Đi liền mạch thì người đi ngang thấy nó
+ * đang làm việc.
+ *
+ * ⚠ KHÔNG đọc `D.du_hanh.cau_diem` ở đây nữa — đọc rồi đi ngay thì `diChang()` cắt
+ *   ngang nó sau đúng một nhịp (luật ③: câu mới cắt câu cũ). Câu chào của chặng mới do
+ *   `diChang()` đọc, mỗi chặng một câu khác nhau. Trường `cau_diem` trong noi-dung.json
+ *   nay KHÔNG dùng tới, cố ý giữ lại để hãng đổi kịch bản thì có sẵn chỗ.
+ *
+ * ⚠ Cũng KHÔNG gọi `dungBanhXe()` ở đây: robot đã tới nơi nên đã tự dừng, và
+ *   `startNavigation` của chặng sau tự thay lệnh cũ.
+ */
 function toiNoi(){
   if(manDang !== 'mh-duhanh') return;
-  const d = dsChang[chang];
-  $('#dh-tieu-de').textContent = 'Đã tới ' + d.ten;
-  $('#dh-tin').textContent = 'Nghỉ một chút rồi robot đi tiếp.';
-  doc(D.du_hanh.cau_diem || '', () => {
-    clearTimeout(henChang);
-    henChang = setTimeout(() => {
-      if(manDang !== 'mh-duhanh') return;
-      chang = (chang + 1) % dsChang.length;     /* hết điểm cuối thì quay vòng */
-      diChang();
-    }, 4000);
-  });
+  clearTimeout(henChang);
+  chang = (chang + 1) % dsChang.length;     /* hết điểm cuối thì quay vòng */
+  diChang();                                /* diChang() tự đặt lại tiêu đề và câu chào */
 }
 
 /**
@@ -2221,6 +2259,35 @@ function dongMic(){
 
 function batTatMic(){ micMo ? dongMic() : moMic(); }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   RANH GIỚI CỦA CHẾ ĐỘ GIAO TIẾP AI — anh Trường chốt 27/08/2026
+
+   "Chỉ bật mic và bật AI khi truy cập vào chế độ giao tiếp AI. Khi thoát ra sẽ
+    kết thúc giọng nói và tắt mic luôn."
+
+   Hai hàm này là ranh giới đó, và `ve()` là chỗ duy nhất gọi chúng.
+
+   ⚠ MIC KHÔNG PHẢI LÀ TẤT CẢ. Ba thứ khác nhau phải bật/tắt cùng nhau:
+     ① micro                      — CAU.batMic / tatMic
+     ② nghe tự do của hãng        — isEnableWakeFree, bám theo ①, đặt bên Kotlin
+     ③ quyền MỞ MIỆNG của tầng AI — CAU.vaoAI / roiAI
+   Thiếu ③ là hở đúng cái lỗ khó thấy nhất: mô hình trả lời về sau vài giây, khách
+   đã bấm "Kết thúc" từ lâu, robot vẫn đọc câu về liều thuốc trên màn chờ.
+   ═══════════════════════════════════════════════════════════════════════ */
+function vaoCheDoAI(){
+  /* Đánh thức mô hình ĐÚNG LÚC NÀY, không đánh thức sẵn từ lúc mở app. Nút micro
+     hiện ra ngay sau khi mô hình trả lời được — xem window.baoAISanSang. */
+  try{ if(coCau() && CAU.vaoAI) CAU.vaoAI(); }catch(e){}
+}
+
+function roiCheDoAI(){
+  /* dongMic() vô điều kiện, KHÔNG chỉ khi micMo: nếu khách rời màn trong 1,4 giây
+     robot đang nín để chờ mở mic thì micMo còn là false, mà cái hẹn moMic vẫn đang
+     chạy. dongMic() huỷ luôn cái hẹn đó. */
+  dongMic();
+  try{ if(coCau() && CAU.roiAI) CAU.roiAI(); }catch(e){}
+}
+
 /** Mic của MÁY có đang bị tắt ở cài đặt hãng không — khác hẳn mic của app.
  *  `AgentCore.isMicrophoneMuted = false` KHÔNG bật được công tắc đó; app chỉ báo
  *  để người trực bấm nút "Bật microphone" trên dải trạng thái của hãng. */
@@ -2259,6 +2326,10 @@ window.nhanLoiNoi = function(ai, chu, xong){
 /** Kotlin đã chốt câu trả lời và muốn màn hình hiện ĐÚNG mục nguyên văn nào.
  *  Trả về 1 nếu tìm thấy mục, 0 nếu không — Kotlin ghi vào nhật ký. */
 window.hienMuc = function(id, cauDan){
+  /* Khách đã rời màn trò chuyện thì câu trả lời về muộn không được vẽ lên nữa —
+     lượt khách sau vào sẽ thấy bong bóng của người trước. Kotlin cũng đã chặn ở
+     TraLoi.docMuc; đây là lớp thứ hai, ở phía màn hình. */
+  if(manDang !== 'mh-chat') return 0;
   $('#chat-trang-thai').textContent = '';
   const m = layMuc(id);
   if(!m) return 0;
@@ -2277,6 +2348,7 @@ window.hienMuc = function(id, cauDan){
 
 /** Kotlin báo: câu này không tra được / bị chặn, đây là câu app tự nói. */
 window.hienCauCuaApp = function(chu){
+  if(manDang !== 'mh-chat') return;      /* xem chú thích ở window.hienMuc */
   $('#chat-trang-thai').textContent = '';
   const ds = $('#chat-ds');
   const cuoi = ds.lastElementChild;

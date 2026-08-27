@@ -161,6 +161,20 @@ object Cau {
     //   đó TỒN TẠI nhưng start() ném ngay error=not-allowed. App tra cứu thủ tục đời
     //   trước câm micro suốt hai tuần vì chuyện này. Mic PHẢI đi qua Agent SDK.
 
+    /**
+     * VÀO / RỜI chế độ Giao tiếp AI. Lớp web gọi đúng ở `ve()`, một chỗ duy nhất.
+     *
+     * ⚠ Khác `batMic`/`tatMic`: hai hàm kia chỉ đóng mở **micro** (nút micro trong màn
+     *   trò chuyện bấm vào là gọi chúng). Hai hàm này đóng mở cả **quyền mở miệng** của
+     *   tầng hội thoại và đánh thức mô hình. Khách vào màn trò chuyện lúc mạng chưa
+     *   thông thì mic đóng nhưng vẫn gõ chữ hỏi được — nên không gộp làm một được.
+     */
+    @JavascriptInterface
+    fun vaoAI() = MainApplication.vaoCheDoAI()
+
+    @JavascriptInterface
+    fun roiAI() = MainApplication.roiCheDoAI()
+
     @JavascriptInterface
     fun batMic() = MainApplication.batMicro()
 

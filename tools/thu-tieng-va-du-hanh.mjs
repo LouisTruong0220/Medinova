@@ -177,6 +177,32 @@ await kiem('vong du hanh quay lai diem dau', async () => {
 }, 'Het diem thu nam phai quay ve Diem 1, chay lien tuc');
 
 /* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑤b — TỚI ĐIỂM LÀ ĐI TIẾP NGAY, không đứng chờ
+              (anh Trường chốt 27/08/2026)
+
+   Giả lập báo "tới nơi" sau 2,5 giây mỗi chặng. Bản trước đứng lại đọc một câu mời
+   rồi nghỉ thêm 4 giây, nên trong 6 giây chỉ đi được ĐÚNG MỘT chặng. Đi liền mạch
+   thì 6 giây phải qua được ít nhất hai chặng.
+   ⚠ Đếm bằng lệnh `diToiDiem` gọi xuống Kotlin chứ không nhìn màn hình: robot đứng
+     chờ hay đi tiếp thì ảnh chụp màn hình trông y hệt nhau.
+   ═══════════════════════════════════════════════════════════════════════ */
+await xoaNk();
+await trang.evaluate(() => boQuaChang());     /* bắt đầu một chặng sạch */
+await trang.waitForTimeout(6200);             /* du cho 2 lan "toi noi" cua gia lap */
+await kiem('toi diem -> di tiep NGAY, khong dung cho', async () => {
+  const diDuoc = await trang.evaluate(() =>
+    window.__nk.filter(x => x.ten === 'diToiDiem').map(x => x.tham[0]));
+  return diDuoc.length >= 3 ? true
+    : `trong 6,2 giay chi goi ${diDuoc.length} lenh di: ${diDuoc.join(' → ')}`;
+}, 'Toi noi la di tiep, khong doc cau moi roi nghi 4 giay nhu ban truoc');
+
+await kiem('di tiep -> van doc cau chao chang moi', async () => {
+  const ds = await nk();
+  const soLanDoc = ds.filter(t => t === 'doc').length;
+  return soLanDoc >= 2 ? true : `chi doc ${soLanDoc} lan trong 3 chang`;
+}, 'Di lien mach nhung moi chang van phai co cau chao — khong duoc im lim');
+
+/* ═══════════════════════════════════════════════════════════════════════
    LUẬT ⑥ — bỏ qua chặng thì ngắt câu chào đang đọc dở
    ═══════════════════════════════════════════════════════════════════════ */
 await xoaNk();
@@ -303,6 +329,90 @@ await kiem('cau hoi that KHONG bi nham la xa giao', async () => {
   return (!r.xa_giao && r.muc === 'chac') ? true
     : `xa_giao=${JSON.stringify(r.xa_giao)} muc=${r.muc}`;
 }, 'Cau bat dau bang "xin chao" nhung hoi that thi phai vao bo tra cuu');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑪ — RANH GIỚI CHẾ ĐỘ GIAO TIẾP AI (anh Trường chốt 27/08/2026)
+
+   "Chỉ bật mic và bật AI khi truy cập vào chế độ giao tiếp AI. Khi thoát ra sẽ
+    kết thúc giọng nói và tắt mic luôn."
+
+   ⚠ Luật này KHÁC luật ① và ③, đừng gộp: ① và ③ nói về **micro**, luật này nói về
+     **quyền mở miệng** của tầng AI. Hai thứ đó không trùng nhau — khách vào màn trò
+     chuyện lúc mạng chưa thông thì mic đóng nhưng vẫn gõ chữ hỏi được.
+     Cái lỗ mà mấy phép thử dưới đây canh: mô hình trả lời về sau vài giây, khách đã
+     bấm "Kết thúc" từ lâu, robot đứng đọc chuyện liều thuốc trên màn chờ.
+   ═══════════════════════════════════════════════════════════════════════ */
+await trang.evaluate(() => veManCho());
+await trang.waitForTimeout(300);
+await xoaNk();
+await trang.evaluate(() => moChat());
+await trang.waitForTimeout(2200);
+
+await kiem('vao man Tro chuyen -> goi vaoAI TRUOC khi mo mic', async () => {
+  const ds = await nk();
+  const iVao = ds.indexOf('vaoAI'), iMic = ds.indexOf('batMic');
+  if (iVao < 0) return `khong goi vaoAI. Da goi: ${ds.join(' → ')}`;
+  return (iMic < 0 || iMic > iVao) ? true : `thu tu goi: ${ds.join(' → ')}`;
+}, 'AI chi duoc danh thuc khi khach vao dung man do, va truoc khi mo mic');
+
+await kiem('trong man Tro chuyen -> duoc phep noi', async () => {
+  const g = await trang.evaluate(() => CAU.choPhepNoi());
+  return g === true ? true : `choPhepNoi=${g}`;
+}, 'Trong man Giao tiep AI thi tang hoi thoai moi duoc mo mieng');
+
+/* Cái lỗ chính: hỏi xong RỜI MÀN NGAY, trước khi câu trả lời kịp về.
+   ⚠ ĐẾM Ở window.hienMuc / window.hienCauCuaApp chứ KHÔNG đếm ở CAU.doc: tầng trả
+     lời gọi thẳng hai hàm window đó, không đi qua CAU.doc. Đếm nhầm chỗ là phép thử
+     luôn luôn xanh mà chẳng canh gì cả. */
+await xoaNk();
+await trang.evaluate(() => {
+  window.__traLoiMuon = 0;
+  for (const t of ['hienMuc', 'hienCauCuaApp']) {
+    const goc = window[t];
+    window[t] = function (...a) { window.__traLoiMuon++; return goc.apply(window, a); };
+  }
+  hoiNgay('fluomizin bảo quản bao nhiêu độ');
+  veManCho();
+});
+await trang.waitForTimeout(1200);          /* qua 300ms cua gia lap, du de cau tra loi ve */
+
+await kiem('roi man -> goi roiAI', async () => {
+  const ds = await nk();
+  return ds.includes('roiAI') ? true : `da goi: ${ds.join(' → ')}`;
+}, 'Roi man Giao tiep AI phai ha co cho phep noi ben Kotlin, khong chi tat mic');
+
+await kiem('cau tra loi ve MUON -> tang hoi thoai IM HAN', async () => {
+  const n = await trang.evaluate(() => window.__traLoiMuon);
+  return n === 0 ? true : `tang hoi thoai van tra loi ${n} lan sau khi khach da bo di`;
+}, 'Mo hinh tra loi ve sau vai giay — luc do khach da bo di, robot phai IM');
+
+await kiem('ngoai man Tro chuyen -> KHONG duoc phep noi', async () => {
+  const g = await trang.evaluate(() => CAU.choPhepNoi());
+  return g === false ? true : `choPhepNoi=${g}`;
+}, 'Ra khoi man Giao tiep AI la tang hoi thoai bi cam mo mieng');
+
+await kiem('ngoai man Tro chuyen -> hienMuc khong ve len man hinh', async () => {
+  const g = await trang.evaluate(() => window.hienMuc('F1', ''));
+  return g === 0 ? true : `hienMuc tra ve ${g}`;
+}, 'Cau tra loi ve muon khong duoc ve bong bong cho luot khach sau nhin thay');
+
+/* Du hành và Xem thông tin KHÔNG được đánh thức AI. */
+for (const [ten, mo] of [['du hanh', 'moDuHanh'], ['xem thong tin', 'moTin']]) {
+  await trang.evaluate(() => veManCho());
+  await trang.waitForTimeout(300);
+  await xoaNk();
+  await trang.evaluate(m => window[m](), mo);
+  await trang.waitForTimeout(500);
+  await kiem(`man ${ten} -> KHONG danh thuc AI`, async () => {
+    const ds = await nk();
+    if (ds.includes('vaoAI')) return `da goi vaoAI. Da goi: ${ds.join(' → ')}`;
+    const g = await trang.evaluate(() => CAU.choPhepNoi());
+    return g === false ? true : `choPhepNoi=${g}`;
+  }, 'Chi man Giao tiep AI moi duoc danh thuc mo hinh — man khac thi khong');
+}
+
+await trang.evaluate(() => veManCho());
+await trang.waitForTimeout(300);
 
 await trinhDuyet.close();
 

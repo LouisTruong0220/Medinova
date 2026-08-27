@@ -79,7 +79,9 @@ const BUOC_THU = [
      CAU.diToiDiem nên chặng nào cũng đứng ở "đang đi". */
   ['23-duhanh-chang-1', 'DU HANH: dang di toi Diem 1, doc cau chao',
    () => moDuHanh(), 700],
-  ['24-duhanh-toi-noi', 'DU HANH: da toi Diem 1, nghi roi di tiep',
+  /* Sau 2,4 giây giả lập báo "tới nơi" — và robot ĐI TIẾP NGAY sang Diem 2, không
+     đứng chờ. Màn hình vì thế hiện "Đang đi tới Diem 2", không có màn "đã tới". */
+  ['24-duhanh-toi-noi', 'DU HANH: toi Diem 1 -> di tiep NGAY sang Diem 2',
    null, 2400],
   ['25-duhanh-chang-2', 'DU HANH: bam "Sang diem tiep theo" -> Diem 2',
    () => boQuaChang(), 700],

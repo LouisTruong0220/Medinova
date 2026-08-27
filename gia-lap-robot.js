@@ -23,6 +23,7 @@
   'use strict';
 
   var micMo = false;
+  var oManAI = false;   /* khách có đang ở màn Giao tiếp AI không — xem vaoAI/roiAI */
   var dangNoi = null;
   var henDi = null;
 
@@ -50,7 +51,18 @@
       if (window.robotDocXong) window.robotDocXong();
     },
 
-    /* ── Micro ── */
+    /* ── Micro & ranh giới chế độ Giao tiếp AI ──
+       Trên máy thật `vaoAI` đánh thức mô hình, `roiAI` hạ cờ cho phép mở miệng, tắt
+       mic và cắt cả hai đường phát tiếng. Ở đây chỉ cần dựng lại đủ để bộ thử
+       tools/thu-tieng-va-du-hanh.mjs ĐẾM ĐƯỢC hai lệnh đó — lỗi nhóm này không hiện
+       ra trong ảnh chụp màn hình, chỉ đếm lệnh mới thấy. */
+    vaoAI: function () { oManAI = true; },
+    roiAI: function () {
+      oManAI = false; micMo = false;
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    },
+    choPhepNoi: function () { return oManAI; },
+
     batMic: function () { micMo = true; },
     tatMic: function () { micMo = false; },
     micDangMo: function () { return micMo; },
@@ -123,6 +135,12 @@
 
   function xuLy(cau) {
     if (cau.length < 2) return;
+
+    /* ⚠ Chốt "chỉ nói trong đúng chế độ đó", chép theo TraLoi.hoi + docCauTraLoi.
+       Câu hỏi tới đây SAU 300 ms (trên robot là vài giây chờ mô hình) — khách có thể
+       đã bấm "Kết thúc" trong khoảng đó. Không có dòng này thì bản thử trên máy tính
+       KHÔNG lộ ra được lỗi "robot đọc chuyện thuốc trên màn chờ". */
+    if (!oManAI) { console.log('[giả lập] đã rời màn Giao tiếp AI — bỏ câu:', cau); return; }
 
     // ── Lớp 1–3: chặn bằng mã. Dùng lại đúng biểu thức trong khung-app.html.
     var chan = window.chanNoiBo ? window.chanNoiBo(cau) : null;
