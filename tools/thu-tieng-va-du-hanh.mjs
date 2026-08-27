@@ -215,14 +215,14 @@ await kiem('diem hong -> tu thu diem ke tiep', async () => {
 await xoaNk();
 await trang.evaluate(() => dungDuHanh());
 await trang.waitForTimeout(400);
-await kiem('dung du hanh -> ve man Tro chuyen', async () =>
-  (await man()) === 'mh-chat' ? true : `manDang=${await man()}`,
-  'Bam Dung phai quay lai man Tro chuyen');
-await kiem('dung du hanh -> mo lai mic', async () => {
+await kiem('dung du hanh -> ve TRANG CHINH', async () =>
+  (await man()) === 'mh-chinh' ? true : `manDang=${await man()}`,
+  'Bam Dung phai quay lai trang chinh, de nguoi bam chon tiep');
+await kiem('dung du hanh -> mic VAN DONG', async () => {
   await trang.waitForTimeout(1800);        /* qua CHO_NIN 1400ms */
   const g = await trang.evaluate(() => micMo);
-  return g === true ? true : `micMo=${g}`;
-}, 'Ve toi gian hang ma robot con cam thi khach noi khong ai dap');
+  return g === false ? true : `micMo=${g}`;
+}, 'Trang chinh khong phai cho de nghe — mic chi song trong man Tro chuyen');
 await kiem('dung du hanh -> cat tieng va dung lenh di', async () => {
   const ds = await nk();
   return (ds.includes('dungDoc') && ds.includes('dungDiChuyen')) ? true
@@ -236,6 +236,73 @@ await kiem('dung roi thi khong tu di tiep', async () => {
   const ds = await nk();
   return !ds.includes('diToiDiem') ? true : `van goi: ${ds.join(' → ')}`;
 }, 'Hen gio con sot lai se keo robot di mat sau khi da bam Dung');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑨ — màn XEM THÔNG TIN: đọc đúng mục, chuyển mục là ngắt, không mic
+   ═══════════════════════════════════════════════════════════════════════ */
+await xoaNk();
+await trang.evaluate(() => moTin());
+await trang.waitForTimeout(600);
+
+await kiem('xem thong tin -> doc gioi thieu san pham', async () => {
+  const ds = await nk();
+  const iDung = ds.indexOf('dungDoc'), iDoc = ds.indexOf('doc');
+  return (iDung >= 0 && iDoc > iDung) ? true : `thu tu goi: ${ds.join(' → ')}`;
+}, 'Chon san pham thi robot doc phan gioi thieu, va cat cau cu truoc');
+
+await kiem('xem thong tin -> mic DONG', async () => {
+  const g = await trang.evaluate(() => micMo);
+  return g === false ? true : `micMo=${g}`;
+}, 'Man Xem thong tin chi bam, khong nghe — mic phai dong');
+
+/* Đổi tab giữa chừng: phải ngắt câu giới thiệu cũ rồi mới đọc câu mới. */
+await xoaNk();
+await trang.evaluate(() => chonNhomTin('gynoflor'));
+await trang.waitForTimeout(500);
+await kiem('doi muc -> ngat giong cu roi moi doc giong moi', async () => {
+  const ds = await nk();
+  const iDung = ds.indexOf('dungDoc'), iDoc = ds.indexOf('doc');
+  return (iDung >= 0 && iDoc > iDung) ? true : `thu tu goi: ${ds.join(' → ')}`;
+}, 'Dung luat anh Truong dan: chuyen muc la ngat giong cu ngay');
+
+/* Chọn một chủ đề: đọc NGUYÊN VĂN, và phải lấy qua layCauDoc — mot nguon duy nhat. */
+await xoaNk();
+await trang.evaluate(() => moChiTietTin('G16'));
+await trang.waitForTimeout(500);
+await kiem('chon chu de -> doc NGUYEN VAN dung muc', async () => {
+  const t = await trang.evaluate(() => {
+    const l = window.__nk.filter(x => x.ten === 'doc');
+    return l.length ? l[l.length - 1].tham[0] : null;
+  });
+  const mong = await trang.evaluate(() => window.layCauDoc('G16').slice(0, 60));
+  return (t && mong && t.startsWith(mong.slice(0, 40))) ? true
+    : `doc: ${JSON.stringify(t)} · mong: ${JSON.stringify(mong)}`;
+}, 'Chu doc ra phai la cau tra loi nguyen van cua muc do');
+
+/* Rời màn thông tin: cắt tiếng ngay, không đọc nốt. */
+await xoaNk();
+await trang.evaluate(() => veTrangChinh());
+await trang.waitForTimeout(400);
+await kiem('roi man thong tin -> cat tieng ngay', async () => {
+  const ds = await nk();
+  return ds.includes('dungDoc') ? true : `da goi: ${ds.join(' → ')}`;
+}, 'Thoat ra la dung giong ngay, khong doc not cau');
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LUẬT ⑩ — chào hỏi phải được đáp tử tế, không rơi vào câu dự phòng
+   ═══════════════════════════════════════════════════════════════════════ */
+await kiem('chao hoi -> co cau xa giao, khong phai cau du phong', async () => {
+  const r = await trang.evaluate(() => JSON.parse(window.tomTatChoAI('xin chào')));
+  if (!r.xa_giao) return 'khong co xa_giao — se roi vao cau du phong cua Medinova';
+  return r.xa_giao.includes('chào') ? true : `xa_giao = ${r.xa_giao}`;
+}, 'Do may that 27/08: "Xin chao." bi dap bang cau du phong, khach bo di ngay');
+
+await kiem('cau hoi that KHONG bi nham la xa giao', async () => {
+  const r = await trang.evaluate(() =>
+    JSON.parse(window.tomTatChoAI('xin chào, cho em hỏi fluomizin bảo quản bao nhiêu độ')));
+  return (!r.xa_giao && r.muc === 'chac') ? true
+    : `xa_giao=${JSON.stringify(r.xa_giao)} muc=${r.muc}`;
+}, 'Cau bat dau bang "xin chao" nhung hoi that thi phai vao bo tra cuu');
 
 await trinhDuyet.close();
 

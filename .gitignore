@@ -19,6 +19,8 @@ android/local.properties
 # do mot chieu, dat lai false khong bat len duoc. File van con tren may de doi chieu,
 # nhung KHONG day len kho: ky thuat vien tai nham ban do la hong mot con robot.
 apk/su-kien-medinova-v1.0.apk
+# Ban 1.1 chua co menu 3 nut, va con loi stopTTS ban nham khi ngat cau giua chung.
+apk/su-kien-medinova-v1.1.apk
 
 # Nhật ký câu hỏi kéo từ robot về — DỮ LIỆU RIÊNG TƯ CỦA KHÁCH, không đẩy lên GitHub
 nhat-ky/

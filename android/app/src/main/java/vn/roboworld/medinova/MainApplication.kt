@@ -385,9 +385,48 @@ class MainApplication : Application() {
          * "Trường hợp khẩn cấp thì xin"…). Câu do app tự soạn thì app đã đưa lên màn
          * hình rồi; để mẩu chữ bắn về nữa là khung chat hiện lặp bốn năm lần một câu.
          */
+        /**
+         * ⚠ PHẢI NHỚ MẤY CÂU GẦN ĐÂY, KHÔNG PHẢI CHỈ CÂU CUỐI.
+         *
+         * Đo trên máy thật 27/08/2026: bấm nút gợi ý thứ hai trong lúc robot còn đọc
+         * dở câu thứ nhất thì luồng chữ TTS của câu CŨ vẫn chảy về thêm ~1 giây nữa,
+         * sau khi `tuNoi` đã bị ghi đè bằng câu MỚI. Mấy mẩu chữ cũ đó không khớp
+         * `tuNoi` nữa nên bị xếp nhầm là "AgentOS tự trả lời" và ăn `stopTTS()` liên
+         * tiếp bốn lần. Log thật:
+         *
+         *   10:42:58.629 Đọc: Đặt một viên Fluomizin sâu vào âm đạo…      ← câu MỚI
+         *   10:42:58.836 W AgentOS tự trả lời 'Các dấu hiệu viêm và…' — cắt tiếng
+         *   10:42:59.080 W AgentOS tự trả lời 'Các dấu hiệu viêm và… trong' — cắt tiếng
+         *
+         * "Các dấu hiệu viêm và tiết dịch…" chính là câu CŨ của app, không phải của
+         * AgentOS. Giữ ba câu gần nhất là đủ: luồng chữ trễ chưa tới hai giây.
+         */
+        private const val SO_CAU_NHO = 3
+        private val tuNoiGanDay = java.util.ArrayDeque<String>()
         @Volatile private var tuNoi: String = ""
 
-        fun ghiNhoTuNoi(cau: String) { tuNoi = cau }
+        fun ghiNhoTuNoi(cau: String) {
+            tuNoi = cau
+            synchronized(tuNoiGanDay) {
+                tuNoiGanDay.addFirst(cau)
+                while (tuNoiGanDay.size > SO_CAU_NHO) tuNoiGanDay.removeLast()
+            }
+        }
+
+        /** Mẩu chữ này có nằm trong câu nào app vừa đọc gần đây không. */
+        private fun laChuCuaApp(chu: String): Boolean {
+            val t = chu.trim()
+            if (t.isEmpty()) return false
+            synchronized(tuNoiGanDay) {
+                return tuNoiGanDay.any { it.isNotEmpty() && it.contains(t) }
+            }
+        }
+
+        /** Lượt khách mới — quên hết câu app đã đọc. */
+        private fun quenTuNoi() {
+            tuNoi = ""
+            synchronized(tuNoiGanDay) { tuNoiGanDay.clear() }
+        }
 
         /**
          * ROBOT ĐỌC MỘT CÂU DO CHÍNH APP SOẠN (câu chặn, câu dự phòng, câu hỏi lại).
@@ -404,7 +443,7 @@ class MainApplication : Application() {
                tới câu của mình. Ở gian hàng không ai đứng chờ như thế. */
             RobotHelper.dungDoc()
             dungTiengAgent()
-            tuNoi = cau
+            ghiNhoTuNoi(cau)
             RobotHelper.doc(cau) {}
             Cau.hienCauCuaApp(cau)
         }
@@ -612,7 +651,7 @@ class MainApplication : Application() {
 
                         if (t.final) {
                             Log.d(TAG, "Khách nói: $chu")
-                            tuNoi = ""          // lượt mới, quên câu app tự đọc lần trước
+                            quenTuNoi()         // lượt mới, quên mấy câu app tự đọc lần trước
                             /* ĐƯỜNG CHÍNH của cả cuộc hội thoại nằm ở đây. TraLoi tự lo:
                                cấp cứu → xin ý kiến y tế → ngoài phạm vi → tra kho →
                                hỏi mô hình → kiểm id → mới cho robot mở miệng.
@@ -638,11 +677,14 @@ class MainApplication : Application() {
                         val chu = t.text
                         if (chu.isNullOrBlank()) return false
 
-                        /* Câu do chính app soạn thì đã hiện trên màn hình rồi — xem tuNoi.
-                           ⚠ ĐỪNG xoá tuNoi ở đây khi t.final: robot đọc xong TỪNG CÂU là
-                           bắn một gói final, nên xoá ngay câu đầu thì mấy câu sau lọt lưới
-                           và màn hình lại hiện lặp. tuNoi chỉ xoá khi khách mở miệng lần sau. */
-                        if (tuNoi.isNotEmpty() && tuNoi.contains(chu.trim())) return false
+                        /* Câu do chính app soạn thì đã hiện trên màn hình rồi.
+                           ⚠ So với MẤY CÂU GẦN ĐÂY chứ không chỉ câu cuối — luồng chữ TTS
+                           của câu trước còn chảy về cả giây sau khi câu mới đã bắt đầu.
+                           Xem chú thích dài ở tuNoiGanDay.
+                           ⚠ ĐỪNG dọn danh sách ở đây khi t.final: robot đọc xong TỪNG CÂU là
+                           bắn một gói final, dọn ngay câu đầu thì mấy câu sau lọt lưới và
+                           màn hình lại hiện lặp. Chỉ dọn khi khách mở miệng lần sau. */
+                        if (laChuCuaApp(chu)) return false
 
                         /*
                          * ═══ CHẶN TRẢ LỜI HAI LẦN — lọc ở ĐẦU RA ═══

@@ -70,13 +70,20 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   display:block;transition:background .3s}
 .cho-cham i.tren{background:#fff}
 
-/* ═══════════ 2. MÀN TRÒ CHUYỆN ═══════════ */
-#mh-chat{background:var(--nen)}
+/* ═══════════ THANH ĐẦU — dùng chung cho mọi màn ═══════════
+   ⚠ padding-top 3rem KHÔNG PHẢI thẩm mỹ. Dải trạng thái của hãng (nút micro ở
+     giữa, wifi/pin/giờ bên phải) VẼ ĐÈ LÊN đỉnh màn hình và không giấu được bằng
+     systemUiVisibility. Đo trên máy thật 27/08/2026: nó chiếm ~44px trên cùng, và
+     chữ "54% 09:41" nằm đúng lên nút "Kết thúc" ở góc phải.
+     Chừa 3rem (48px) là mấy nút tụt xuống dưới hẳn dải đó. */
 .dau{
-  height:5.5rem;flex:none;display:flex;align-items:center;gap:1.1rem;
-  padding:0 1.9rem;background:linear-gradient(100deg,var(--xanh-dam),var(--xanh-tuoi));
+  height:8.5rem;flex:none;display:flex;align-items:center;gap:1.1rem;
+  padding:3rem 1.9rem 0;background:linear-gradient(100deg,var(--xanh-dam),var(--xanh-tuoi));
   color:#fff;box-shadow:var(--bong);z-index:5;
 }
+
+/* ═══════════ 2. MÀN TRÒ CHUYỆN ═══════════ */
+#mh-chat{background:var(--nen)}
 /* Dấu ✛ của medinova dựng bằng CSS, không nhúng ảnh logo: logo hãng là tài sản của
    Medinova, mình chỉ mượn hình dáng chứ không đặt file logo vào APK. */
 .dau-sao{font-size:2.1rem;line-height:1;font-weight:700;letter-spacing:-.1rem}
@@ -185,6 +192,66 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   border:.12rem solid var(--vien);font-size:1.02rem;line-height:1.3;transition:.15s}
 .ds-luoi button:hover{border-color:var(--xanh);background:var(--xanh-nhat)}
 
+/* ═══════════ 2b. MÀN CHÍNH — ba lựa chọn ═══════════
+   Rời màn chờ là vào đây. Ba thẻ to hết cỡ: khách đứng cách máy một hai mét, mà
+   nút nhỏ thì vừa khó thấy vừa khó chạm. */
+#mh-chinh{background:var(--nen)}
+/* align-items:center + min-height cố định thay vì kéo thẻ cao hết khung: nội dung
+   mỗi thẻ chỉ có biểu tượng, tên và hai dòng mô tả, kéo cao 900px thì chữ trôi lạc
+   giữa một mảng trắng. Cao 27rem đặt giữa khung nhìn ra là có chủ ý. */
+.chinh-than{flex:1;min-height:0;display:flex;align-items:center;gap:1.6rem;
+  padding:1.5rem 2.2rem 2.2rem}
+.the-chon{
+  flex:1;min-height:27rem;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;
+  gap:1.1rem;padding:2.4rem 1.8rem;border-radius:1.6rem;background:#fff;
+  border:.16rem solid var(--vien);box-shadow:var(--bong);transition:.15s;text-align:center;
+}
+.the-chon:hover{border-color:var(--xanh);transform:translateY(-.3rem);box-shadow:var(--bong-cao)}
+.the-chon .bieu{font-size:5.5rem;line-height:1}
+.the-chon b{font-size:2.2rem;font-weight:800;color:var(--xanh-dam)}
+.the-chon span{font-size:1.2rem;color:var(--chu-nhat);line-height:1.45;max-width:26rem}
+.the-chon.hong b{color:var(--hong)}
+.the-chon.hong:hover{border-color:var(--hong)}
+/* Thẻ bị khoá — robot chưa định vị được thì không cho bấm Du hành */
+.the-chon.khoa{opacity:.45;pointer-events:none}
+.the-chon .khoa-ly{font-size:1.05rem;color:var(--hong);font-weight:700}
+
+/* ═══════════ 3b. MÀN XEM THÔNG TIN ═══════════ */
+#mh-tin{background:var(--nen)}
+.tin-than{flex:1;min-height:0;display:flex}
+.tin-trai{width:30%;flex:none;background:#fff;border-right:.1rem solid var(--vien);
+  display:flex;flex-direction:column;padding:1.4rem;gap:1.1rem}
+.tin-trai .anh-sp{width:100%;border-radius:1rem;border:.12rem solid var(--vien);
+  box-shadow:var(--bong);display:block}
+.tin-trai .gt{font-size:1.15rem;line-height:1.5;color:var(--chu);
+  border-left:.35rem solid var(--xanh);padding-left:.9rem}
+.tin-trai .gt.gynoflor{border-left-color:var(--hong)}
+.tin-trai .gt small{display:block;margin-top:.5rem;font-size:.9rem;color:var(--chu-nhat);
+  font-weight:600}
+.tin-phai{flex:1;min-width:0;display:flex;flex-direction:column;padding:1.4rem 1.8rem;gap:1rem}
+.tin-luoi{flex:1;min-height:0;overflow-y:auto;display:grid;gap:.6rem;
+  grid-template-columns:repeat(2,1fr);align-content:start;padding-right:.5rem}
+.tin-luoi button{text-align:left;padding:1rem 1.2rem;border-radius:.9rem;background:#fff;
+  border:.14rem solid var(--vien);font-size:1.2rem;line-height:1.35;transition:.15s;
+  box-shadow:var(--bong)}
+.tin-luoi button:hover{border-color:var(--xanh);background:var(--xanh-nhat)}
+/* Chi tiết một chủ đề — thay chỗ lưới chủ đề */
+.tin-ct{flex:1;min-height:0;display:none;flex-direction:column;gap:1rem}
+.tin-ct.hien{display:flex}
+.tin-ct h3{font-size:2rem;font-weight:800;color:var(--xanh-dam);line-height:1.25}
+.tin-ct h3.gynoflor{color:var(--hong)}
+.tin-ct .noi{flex:1;min-height:0;overflow-y:auto;background:#fff;border-radius:1.2rem;
+  border:.1rem solid var(--vien);border-left:.4rem solid var(--xanh);
+  padding:1.5rem 1.8rem;font-size:1.7rem;line-height:1.55;box-shadow:var(--bong)}
+.tin-ct .noi.gynoflor{border-left-color:var(--hong)}
+.tin-ct .noi small{display:block;margin-top:1rem;font-size:1rem;color:var(--chu-nhat);
+  font-weight:600;letter-spacing:.02rem}
+.tin-nut{display:flex;gap:.7rem;flex:none}
+.tin-nut button{padding:.9rem 1.5rem;border-radius:3rem;font-size:1.15rem;font-weight:700;
+  border:.14rem solid var(--vien);background:#fff;color:var(--chu)}
+.tin-nut button.chinh{background:var(--xanh);border-color:var(--xanh);color:#fff}
+
 /* ═══════════ 4. MÀN DU HÀNH ═══════════
    Robot đi vòng qua năm điểm, màn hình chiếu biểu cảm. Nền ĐEN TUYỀN trùng nền
    video nên viền letterbox (clip 1280×720 trên màn 1920×1080) không lộ.
@@ -241,7 +308,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
      CẢ MÀN HÌNH LÀ MỘT NÚT — không có nút "bấm để bắt đầu" nào cả. Ở gian hàng
      khách chạm thẳng vào mặt robot, đặt một nút nhỏ là phần lớn người đi qua
      không nhận ra chạm được. -->
-<div class="man-hinh hien" id="mh-cho" onclick="moChat()">
+<div class="man-hinh hien" id="mh-cho" onclick="veTrangChinh()">
   <!-- ⚠ Tấm ĐẦU TIÊN phải khai src NGAY TRONG HTML, và phải mang sẵn lớp .tren.
        Để JS gán src lúc khởi động thì trình duyệt chỉ bắt đầu tải ảnh sau khi chạy
        xong cả đoạn mã, rồi hiệu ứng mờ dần lại chờ ảnh giải mã xong mới chạy — đo
@@ -259,14 +326,71 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   <div class="cho-cham" id="cho-cham"></div>
 </div>
 
-<!-- ══════════ 2. MÀN TRÒ CHUYỆN ══════════ -->
+<!-- ══════════ 2. MÀN CHÍNH — ba lựa chọn ══════════
+     Rời màn chờ là vào đây, không vào thẳng màn trò chuyện nữa. -->
+<div class="man-hinh" id="mh-chinh">
+  <div class="dau">
+    <span class="dau-sao">✛</span>
+    <div class="ten"><b id="ch-ten">medinova</b><span id="ch-phu"></span></div>
+    <button class="nut-dau" onclick="veManCho()">✕ Về màn chờ</button>
+  </div>
+  <div class="chinh-than">
+    <button class="the-chon" id="the-duhanh" onclick="hoiDuHanh()">
+      <span class="bieu">🚶</span>
+      <b>Du hành</b>
+      <span>Robot đi một vòng quanh khu vực, vừa đi vừa chào mừng Quý khách.</span>
+      <span class="khoa-ly" id="duhanh-ly"></span>
+    </button>
+    <button class="the-chon hong" onclick="moTin()">
+      <span class="bieu">📖</span>
+      <b>Xem thông tin</b>
+      <span>Fluomizin® và Gynoflor® — thành phần, chỉ định, cách dùng, bảo quản.
+            Chạm vào mục nào em đọc mục đó.</span>
+    </button>
+    <button class="the-chon" onclick="moChat()">
+      <span class="bieu">💬</span>
+      <b>Trò chuyện với em</b>
+      <span>Hỏi bằng lời hoặc gõ chữ. Em trả lời theo đúng tài liệu thông tin thuốc.</span>
+    </button>
+  </div>
+</div>
+
+<!-- ══════════ 3. MÀN XEM THÔNG TIN ══════════
+     Chỉ bấm, KHÔNG có micro và KHÔNG gọi mô hình. Mọi chữ đọc ra đều lấy nguyên
+     văn từ tài liệu Medinova. -->
+<div class="man-hinh" id="mh-tin">
+  <div class="dau">
+    <span class="dau-sao">✛</span>
+    <div class="ten"><b>Thông tin sản phẩm</b><span id="tin-phu"></span></div>
+    <button class="nut-dau" onclick="doiCoLon()">🔠 <span id="nhan-co-chu-2">Chữ to hơn</span></button>
+    <button class="nut-dau" onclick="veTrangChinh()">← Trang chính</button>
+    <button class="nut-dau" onclick="veManCho()">✕ Về màn chờ</button>
+  </div>
+  <div class="tin-than">
+    <div class="tin-trai">
+      <img class="anh-sp" id="tin-anh" alt="">
+      <div class="gt" id="tin-gt"></div>
+    </div>
+    <div class="tin-phai">
+      <div class="tab-sp" id="tin-tab"></div>
+      <div class="tin-luoi" id="tin-luoi"></div>
+      <div class="tin-ct" id="tin-ct">
+        <h3 id="tin-ct-hoi"></h3>
+        <div class="noi" id="tin-ct-noi"></div>
+      </div>
+      <div class="tin-nut" id="tin-nut"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 4. MÀN TRÒ CHUYỆN ══════════ -->
 <div class="man-hinh" id="mh-chat">
   <div class="dau">
     <span class="dau-sao">✛</span>
     <div class="ten"><b id="dau-ten">medinova</b><span id="dau-phu"></span></div>
     <button class="nut-dau" onclick="moDanhSach()">☰ <span>Câu hỏi thường gặp</span></button>
-    <button class="nut-dau" onclick="hoiDuHanh()">🚶 <span>Du hành</span></button>
     <button class="nut-dau" onclick="doiCoLon()">🔠 <span id="nhan-co-chu">Chữ to hơn</span></button>
+    <button class="nut-dau" onclick="veTrangChinh()">← Trang chính</button>
     <button class="nut-dau" onclick="ketThuc()">✕ Kết thúc</button>
   </div>
 
@@ -358,6 +482,82 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
    "sp": "gynoflor",
    "ten": "Gynoflor®",
    "doc": "Gynoflor là viên nén đặt âm đạo chứa một trăm triệu Lactobacillus acidophilus sống và không phẩy không ba miligam estriol. Thuốc được chỉ định phục hồi Lactobacillus sau điều trị chống nhiễm khuẩn, điều trị viêm teo âm đạo do thiếu estrogen và một số trường hợp tiết dịch hoặc nhiễm khuẩn âm đạo nhẹ đến trung bình."
+  },
+  {
+   "sp": "chung",
+   "ten": "So sánh hai sản phẩm",
+   "doc": "Fluomizin chứa dequalinium chloride và được chỉ định cho tiết dịch âm đạo do vi khuẩn hoặc nấm. Gynoflor chứa Lactobacillus acidophilus sống và estriol liều thấp, với các chỉ định gồm phục hồi Lactobacillus, viêm teo âm đạo và một số trường hợp bệnh âm đạo nhẹ đến trung bình."
+  }
+ ],
+ "xa_giao": [
+  {
+   "ten": "chao-hoi",
+   "tu": [
+    "xin chao",
+    "chao em",
+    "chao ban",
+    "chao robot",
+    "hello",
+    "helo",
+    "hi ban",
+    "alo",
+    "chao buoi sang",
+    "chao buoi chieu"
+   ],
+   "dap": "Em xin chào Quý khách. Em là đại sứ Medinova đến từ Thụy Sĩ. Quý khách muốn tìm hiểu sản phẩm nào ạ?"
+  },
+  {
+   "ten": "hoi-robot-la-ai",
+   "tu": [
+    "ban la ai",
+    "em la ai",
+    "ten gi",
+    "ten la gi",
+    "ban ten",
+    "em ten",
+    "robot gi",
+    "ai lam ra ban",
+    "ban cua hang nao"
+   ],
+   "dap": "Dạ, em là robot lễ tân của Medinova Switzerland. Em giới thiệu hai sản phẩm Fluomizin và Gynoflor theo đúng tài liệu thông tin thuốc ạ."
+  },
+  {
+   "ten": "cam-on",
+   "tu": [
+    "cam on",
+    "cam on em",
+    "cam on ban",
+    "thank",
+    "tot lam",
+    "gioi qua",
+    "hay qua",
+    "de thuong"
+   ],
+   "dap": "Dạ không có gì ạ. Quý khách cần hỏi gì thêm cứ nói với em."
+  },
+  {
+   "ten": "tam-biet",
+   "tu": [
+    "tam biet",
+    "chao tam biet",
+    "bye",
+    "em di day",
+    "toi di day",
+    "di nhe"
+   ],
+   "dap": "Em cảm ơn Quý khách đã ghé gian hàng Medinova. Kính chúc Quý khách nhiều sức khỏe ạ."
+  },
+  {
+   "ten": "khong-nghe-ro",
+   "tu": [
+    "noi lai",
+    "nhac lai",
+    "doc lai",
+    "khong nghe ro",
+    "noi to hon",
+    "nghe khong ro"
+   ],
+   "dap": "Dạ, Quý khách chạm vào câu hỏi trên màn hình thì em đọc lại ạ."
   }
  ],
  "bi_danh": {
@@ -381,7 +581,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
    "fluomidin",
    "luomizin",
    "lu mi zin",
-   "phu lu mi zin"
+   "phu lu mi zin",
+   "luon mibin",
+   "luôn mibin",
+   "luon mi bin",
+   "torpholomin",
+   "tor pho lo min",
+   "thophlomin",
+   "to pho lo min",
+   "phu lo mi din",
+   "lu o mi bin",
+   "luomibin"
   ],
   "gynoflor": [
    "gynoflor",
@@ -400,7 +610,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
    "kinoflor",
    "ji no flo",
    "gynoflour",
-   "gynoplor"
+   "gynoplor",
+   "di no flo",
+   "gi no pho",
+   "chi no flo",
+   "ghi no flo"
   ]
  },
  "goi_y": {
@@ -1075,6 +1289,34 @@ function traCuu(cauHoi, soLuong){
 
 function layMuc(id){ return KHO.find(x => x.id === id) || null; }
 
+/**
+ * CÂU XÃ GIAO — chào hỏi, cảm ơn, tạm biệt, hỏi robot là ai.
+ *
+ * ⚠ Vì sao phải có, và vì sao chặn bằng MÃ chứ không hỏi mô hình:
+ *   đo trên máy thật 27/08/2026, khách nói "Xin chào." thì bộ tra cứu không tìm
+ *   được ứng viên nào nên app rơi thẳng vào câu dự phòng của Medinova —
+ *   *"Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi thêm
+ *   với bác sĩ, dược sĩ…"*. Chào một câu mà bị đáp như thế thì khách bỏ đi ngay.
+ *   Xem nhật ký hoi-2026-08-27.tsv, dòng 09:25:10.
+ *
+ * Trả về câu app tự đáp, hoặc null. Nội dung nằm ở noi-dung.json → xa_giao, và
+ * dung-du-lieu.py có cổng kiểm bảo đảm không câu nào chạm vào nội dung thuốc.
+ *
+ * Đòi khớp NGUYÊN CỤM chứ không khớp từ rời: "chào" nằm trong "chào mừng",
+ * "cảm ơn" thì không sao nhưng "hi" lại nằm trong vô số chữ. Khớp cụm thì
+ * "bạn tên gì" trúng, còn "Gynoflor tên đầy đủ là gì" thì không.
+ */
+function traXaGiao(cau){
+  const t = ' ' + chuanHoa(cau) + ' ';
+  /* Câu dài là câu hỏi thật, không phải xã giao. "Xin chào, cho em hỏi Fluomizin
+     bảo quản thế nào" phải đi vào bộ tra cứu chứ không dừng ở câu chào. */
+  if(tach(t).length > 7) return null;
+  for(const x of (D.xa_giao || []))
+    for(const tu of x.tu)
+      if(t.indexOf(' ' + chuanHoa(tu) + ' ') >= 0) return x.dap;
+  return null;
+}
+
 /* ══ HET TRA CUU ══ */
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1105,6 +1347,31 @@ function ve(id){
   /* Chỉ cho video chạy ở đúng màn đang hiện. Để nó chạy ngầm dưới màn khác thì máy
      vẫn giải mã ba mươi hình mỗi giây suốt buổi — nóng máy, tốn pin. */
   if(id === 'mh-duhanh') mayVui.bat(); else mayVui.dung();
+  /* Đồng hồ vắng khách: đặt ở ĐÂY một chỗ cho mọi màn, thay vì rải hoanVang() khắp
+     nơi rồi quên mất một chỗ. Màn chờ thì không cần đếm. */
+  if(id === 'mh-cho') huyVang(); else hoanVang();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MÀN CHÍNH — ba lựa chọn
+
+   Rời màn chờ là vào đây chứ không vào thẳng màn trò chuyện. Anh Trường chốt
+   27/08/2026: Du hành · Xem thông tin · Giao tiếp AI.
+   ═══════════════════════════════════════════════════════════════════════ */
+function veTrangChinh(){
+  dungDuHanhNgam();
+  ve('mh-chinh');          /* ve() tự cắt tiếng và đóng mic */
+  capNhatTheDuHanh();
+}
+
+/** Khoá thẻ Du hành khi robot chưa đi được, và nói rõ vì sao.
+ *  Giấu hẳn nút thì người trực tưởng app thiếu chức năng; hiện mà bấm không ăn thì
+ *  họ bấm mãi. Hiện, khoá, kèm lý do là gọn nhất. */
+function capNhatTheDuHanh(){
+  const ly = lyDoChuaDiDuoc();
+  const laDemo = !coCau() || typeof CAU.diToiDiem !== 'function';
+  $('#the-duhanh').classList.toggle('khoa', !!ly && !laDemo);
+  $('#duhanh-ly').textContent = (ly && !laDemo) ? ly : '';
 }
 
 /* ── Màn chờ: trình chiếu ba tấm banner ── */
@@ -1196,6 +1463,98 @@ function mayBieuCam(idA, idB, ds){
 }
 const mayVui = mayBieuCam('bc-a', 'bc-b', BIEU_CAM_VUI);
 
+/* ═══════════════════════════════════════════════════════════════════════
+   XEM THÔNG TIN — chỉ bấm, không micro, không mô hình
+
+   Chọn sản phẩm → robot đọc phần giới thiệu nhanh của sản phẩm đó.
+   Chọn một chủ đề → hiện câu trả lời NGUYÊN VĂN và robot đọc câu đó.
+
+   ⚠ Luật anh Trường dặn: "giọng đọc chỉ hoạt động trong đúng mục đó, khi chuyển
+     mục thì ngắt giọng cũ đi để bắt đầu giọng mới." Ở đây nó tự đúng vì mọi lần
+     đọc đều đi qua doc(), mà doc() cắt câu cũ trước khi mở câu mới. Rời hẳn màn
+     này thì ve() cắt tiếp một lần nữa.
+
+   ⚠ MỌI chữ đọc ra ở màn này đều lấy từ window.layCauDoc() — cùng một nguồn với
+     màn trò chuyện. Không có đường nào khác đưa nội dung thuốc ra loa.
+   ═══════════════════════════════════════════════════════════════════════ */
+const NHOM_TIN = [
+  {sp: 'fluomizin', ten: 'Fluomizin®', anh: 1},
+  {sp: 'gynoflor', ten: 'Gynoflor®', anh: 2},
+  {sp: 'chung', ten: 'So sánh hai sản phẩm', anh: 0}
+];
+let tinSP = null;
+
+function moTin(){
+  ve('mh-tin');
+  $('#tin-phu').textContent = 'Theo tài liệu thông tin thuốc của ' + D.khach_hang +
+    ' · cập nhật ' + D.cap_nhat;
+  veTabTin();
+  chonNhomTin('fluomizin');
+}
+
+function veTabTin(){
+  $('#tin-tab').innerHTML = NHOM_TIN.map(x =>
+    '<button class="' + (tinSP === x.sp ? 'chon ' + x.sp : '') + '" data-sp="' + x.sp + '">' +
+    thoat(x.ten) + '</button>').join('');
+  $('#tin-tab').querySelectorAll('button').forEach(b =>
+    b.onclick = () => chonNhomTin(b.dataset.sp));
+}
+
+/** Chọn một sản phẩm: đổi banner, hiện giới thiệu, ĐỌC giới thiệu, dựng lưới chủ đề. */
+function chonNhomTin(sp){
+  tinSP = sp;
+  const n = NHOM_TIN.find(x => x.sp === sp) || NHOM_TIN[0];
+  veTabTin();
+  dongChiTietTin();
+
+  $('#tin-anh').src = ANH_CHO[n.anh];
+  const gt = (D.gioi_thieu || []).find(x => x.sp === sp);
+  const o = $('#tin-gt');
+  o.classList.toggle('gynoflor', sp === 'gynoflor');
+  o.innerHTML = gt
+    ? thoat(gt.doc) + '<small>Theo tài liệu thông tin thuốc của Medinova</small>'
+    : '';
+
+  const ds = KHO.filter(x => x.sp === sp);
+  $('#tin-luoi').innerHTML = ds.map(x =>
+    '<button data-id="' + x.id + '">' + thoat(x.hoi) + '</button>').join('');
+  $('#tin-luoi').querySelectorAll('button').forEach(b =>
+    b.onclick = () => moChiTietTin(b.dataset.id));
+  $('#tin-nut').innerHTML = '';
+
+  /* Đọc phần giới thiệu. doc() cắt câu đang đọc dở trước khi mở câu mới — đổi tab
+     giữa chừng là ngắt ngay, đúng luật anh Trường dặn. */
+  if(gt) doc(gt.doc);
+}
+
+function moChiTietTin(id){
+  const m = layMuc(id);
+  if(!m) return;
+  const noiDung = window.layCauDoc(id);
+  $('#tin-ct-hoi').textContent = m.hoi;
+  $('#tin-ct-hoi').classList.toggle('gynoflor', m.sp === 'gynoflor');
+  const o = $('#tin-ct-noi');
+  o.classList.toggle('gynoflor', m.sp === 'gynoflor');
+  o.innerHTML = thoat(noiDung) +
+    '<small>Theo tài liệu thông tin thuốc của Medinova</small>';
+  $('#tin-luoi').style.display = 'none';
+  $('#tin-ct').classList.add('hien');
+  $('#tin-nut').innerHTML =
+    '<button class="chinh" onclick="ngheLaiTin()">🔊 Nghe lại</button>' +
+    '<button onclick="dongChiTietTin()">← Tất cả chủ đề</button>';
+  tinDangDoc = noiDung;
+  doc(noiDung);                       /* cắt câu cũ rồi đọc câu mới */
+}
+let tinDangDoc = '';
+function ngheLaiTin(){ if(tinDangDoc) doc(tinDangDoc); }
+
+function dongChiTietTin(){
+  $('#tin-ct').classList.remove('hien');
+  $('#tin-luoi').style.display = '';
+  $('#tin-nut').innerHTML = '';
+  tinDangDoc = '';
+}
+
 /* ── Vào / ra màn trò chuyện ── */
 function moChat(){
   if(manDang === 'mh-chat') return;
@@ -1238,8 +1597,8 @@ function veManCho(){
   try{ if(coCau() && CAU.xoaNguCanh) CAU.xoaNguCanh(); }catch(e){}
   xoaHoiThoai();
   chonSP(null);
-  ve('mh-cho');           /* ve() tự cắt tiếng và đóng mic */
-  huyVang();
+  dongChiTietTin();       /* lượt sau vào Xem thông tin phải thấy lưới chủ đề, không thấy chi tiết cũ */
+  ve('mh-cho');           /* ve() tự cắt tiếng, đóng mic, và huỷ đồng hồ vắng khách */
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1361,17 +1720,11 @@ function dungDuHanhNgam(){
 /**
  * Bấm "Dừng, về gian hàng" — hoặc nút Back cứng của robot.
  *
- * Quay lại màn Trò chuyện và MỞ LẠI MIC. Không mở lại thì robot vừa về tới nơi đã
- * câm: khách đứng nói mà nó không đáp, người trực phải mò ra nút micro. Mic là thứ
- * app này sống bằng, nên trạng thái mặc định của màn Trò chuyện là mic mở.
- * moMic() tự chờ 1,4 giây cho robot nín hẳn rồi mới thật sự mở.
+ * Quay lại TRANG CHÍNH chứ không vào thẳng màn trò chuyện: robot vừa đi một vòng
+ * về, người bấm nút chưa chắc đã là người muốn hỏi chuyện. Từ trang chính họ chọn
+ * tiếp, và mic chỉ mở khi thật sự vào màn trò chuyện.
  */
-function dungDuHanh(){
-  dungDuHanhNgam();
-  ve('mh-chat');
-  if(coMicRobot() && !micMo) moMic();
-  hoanVang();
-}
+function dungDuHanh(){ veTrangChinh(); }
 
 /* Kotlin báo diễn biến: bat-dau · dang-di · toi-noi · loi · da-dung */
 window.baoDiChuyen = function(trangThai, loiNhan){
@@ -1788,6 +2141,11 @@ window.tomTatChoAI = function(tuKhoa){
   return JSON.stringify({
     muc: r.muc,
     sp: r.sp,
+    /* Câu app tự đáp cho chuyện chào hỏi — Kotlin đọc thẳng, không hỏi mô hình.
+       Gửi kèm ở đây thay vì làm một biểu thức regex thứ hai bên Kotlin: nội dung
+       và cách nhận diện chỉ nằm ở MỘT chỗ, và bộ thử tools/thu-tim-kiem.mjs
+       (bóc mã thẳng từ file này) tự động phủ luôn. */
+    xa_giao: traXaGiao(tuKhoa || '') || '',
     ung_vien: r.ds.map(x => ({id: x.id, sp: x.sp, hoi: x.ten, diem: Math.round(x.diem * 10) / 10}))
   });
 };
@@ -1834,7 +2192,12 @@ function datCoChu(){
 }
 function doiCoLon(){
   coLon = !coLon; datCoChu();
-  $('#nhan-co-chu').textContent = coLon ? 'Chữ vừa' : 'Chữ to hơn';
+  const nhan = coLon ? 'Chữ vừa' : 'Chữ to hơn';
+  /* Nút này có ở HAI màn (trò chuyện và xem thông tin) — đổi cả hai nhãn, không thì
+     bấm ở màn này rồi sang màn kia thấy nhãn ngược. */
+  ['#nhan-co-chu', '#nhan-co-chu-2'].forEach(id => {
+    const o = $(id); if(o) o.textContent = nhan;
+  });
 }
 addEventListener('resize', datCoChu);
 
@@ -1846,9 +2209,12 @@ function baoLoi(t){
 }
 
 /* ═══════════ Khởi động ═══════════ */
-$('#dau-ten').textContent = D.khach_hang;
-$('#dau-phu').textContent = D.gioi_thieu_robot + ' · Fluomizin® & Gynoflor® · ' +
+const PHU = D.gioi_thieu_robot + ' · Fluomizin® & Gynoflor® · ' +
   KHO.length + ' câu theo tài liệu thông tin thuốc · cập nhật ' + D.cap_nhat;
+$('#dau-ten').textContent = D.khach_hang;
+$('#dau-phu').textContent = PHU;
+$('#ch-ten').textContent = D.khach_hang;
+$('#ch-phu').textContent = PHU;
 $('#anh-dai-su').src = ANH_CHO[0];
 datCoChu();
 veTab();
@@ -1870,7 +2236,11 @@ window.luiHeThong = function(){
   if($('#phu-hoi').classList.contains('hien')){ dongHoiDuHanh(); return '1'; }
   if($('#phu-ds').classList.contains('hien')){ dongDanhSach(); return '1'; }
   if(manDang === 'mh-duhanh'){ dungDuHanh(); return '1'; }
-  if(manDang === 'mh-chat'){ veManCho(); return '1'; }
+  /* Ở màn thông tin: đang xem chi tiết thì lùi về lưới chủ đề trước, chưa ra hẳn */
+  if(manDang === 'mh-tin' && $('#tin-ct').classList.contains('hien')){ dongChiTietTin(); return '1'; }
+  if(manDang === 'mh-tin'){ veTrangChinh(); return '1'; }
+  if(manDang === 'mh-chat'){ veTrangChinh(); return '1'; }
+  if(manDang === 'mh-chinh'){ veManCho(); return '1'; }
   return '0';
 };
 

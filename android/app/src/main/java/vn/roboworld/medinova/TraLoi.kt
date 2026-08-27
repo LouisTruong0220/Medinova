@@ -95,6 +95,20 @@ object TraLoi {
         val muc = kho.optString("muc")
         val ungVien = kho.optJSONArray("ung_vien") ?: JSONArray()
 
+        /* ── Lớp 4b: CHÀO HỎI. Đặt SAU tra cứu chứ không đặt trước, cố ý:
+             "Xin chào, cho em hỏi Fluomizin bảo quản thế nào" phải đi tiếp vào bộ
+             tra cứu. Lớp web chỉ trả câu xã giao khi cả câu NGẮN và không tra ra
+             gì — xem traXaGiao().
+             Vì sao phải có: đo máy thật 27/08/2026, khách nói "Xin chào." thì robot
+             đáp bằng câu dự phòng "Tài liệu hiện có chưa cung cấp thông tin này".
+             Chào một câu mà bị đáp thế thì khách bỏ đi ngay. */
+        val xaGiao = kho.optString("xa_giao")
+        if (xaGiao.isNotBlank() && muc != "chac") {
+            MainApplication.tuDoc(xaGiao)
+            ghiNhatKy(cau, "xa-giao", "", "", null)
+            return
+        }
+
         // ── Lớp 5: máy đã chắc thì đọc thẳng. Không có lý do gì để hỏi mô hình một
         //           câu mà bộ tra cứu đã khớp gần như nguyên văn — chỉ tổ chậm thêm
         //           một hai giây trước mặt khách, và thêm một chỗ có thể hỏng.

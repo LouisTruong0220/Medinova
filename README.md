@@ -4,13 +4,20 @@ App chạy trên **GreetingBot Nova**, phục vụ sự kiện của khách hàn
 Robot đứng tại gian hàng, chiếu banner khi vắng người, và **trò chuyện với khách** về hai
 sản phẩm **Fluomizin®** và **Gynoflor®** theo đúng tài liệu thông tin thuốc hãng gửi.
 
-Robot làm **hai việc**: đứng ở gian hàng trò chuyện với khách, và **đi du hành** một
-vòng quanh khu vực để chào mừng — bấm một nút là chuyển giữa hai chế độ.
+Rời màn chờ là vào **trang chính có ba lựa chọn**:
 
 | | |
 |---|---|
-| Trạng thái | **Bản demo + APK xong. 61/61 phép thử tra cứu · 17/17 luật tiếng nói & du hành · 21/21 màn hình không lỗi bố cục. CHƯA chạy trên robot thật.** |
-| APK | `apk/su-kien-medinova-v1.1.apk` (6,3 MB) |
+| 🚶 **Du hành** | Robot đi một vòng qua năm điểm, vừa đi vừa chào mừng |
+| 📖 **Xem thông tin** | Bấm chọn từng mục, robot đọc nguyên văn mục đó |
+| 💬 **Trò chuyện với em** | Hỏi bằng lời hoặc gõ chữ, có mic và mô hình AI |
+
+Mỗi chế độ có tiếng nói riêng: **rời chế độ nào là giọng của chế độ đó tắt ngay.**
+
+| | |
+|---|---|
+| Trạng thái | **ĐÃ CHẠY TRÊN ROBOT THẬT 27/08/2026** (SN 42DABA16). 63/63 tra cứu · 24/24 luật tiếng nói · 27/27 màn hình. Phần **du hành chưa cho robot chạy** — xem "Việc còn treo". |
+| APK | `apk/su-kien-medinova-v1.2.apk` (6,2 MB) |
 | Package | `vn.roboworld.medinova` — khác ba app Nova đang có, cài chung một máy được |
 | appId OrionStar | `app_814062e488ba410f9f56256fa5c6fb55` |
 | Nội dung | 37 cặp hỏi–đáp: 16 Fluomizin · 17 Gynoflor · 4 câu chung |
@@ -22,10 +29,17 @@ vòng quanh khu vực để chào mừng — bấm một nút là chuyển giữ
 > ### ⚠ ĐỪNG DÙNG BẢN 1.0
 > Bản 1.0 có một lỗi làm **robot tự bịt micro của chính mình vĩnh viễn**: nó đặt
 > `AgentCore.isMicrophoneMuted = true`, mà công tắc đó là **một chiều** — đặt lại
-> `false` không bật lên được. Bản 1.1 không đụng vào công tắc đó nữa.
+> `false` không bật lên được. Từ bản 1.1 app không đụng vào công tắc đó nữa.
 >
-> Nếu đã lỡ cài bản 1.0 lên máy nào: cài đè bản 1.1, rồi **bấm tay nút "Bật
-> microphone"** trên dải trạng thái của hãng ở đỉnh màn hình robot một lần. Xong.
+> **Chuyện này đã xảy ra thật.** Cắm dây vào robot ngày 27/08/2026 thì
+> `settings get global microphone` trả về **0** — máy đang bị bịt mic. Chữa được
+> mà không cần chạm màn hình:
+>
+> ```powershell
+> adb shell settings put global microphone 1
+> ```
+>
+> Hoặc bấm tay nút **"Bật microphone"** trên dải trạng thái của hãng ở đỉnh màn hình.
 
 ---
 
@@ -33,14 +47,14 @@ vòng quanh khu vực để chào mừng — bấm một nút là chuyển giữ
 
 **Chỉ cần cài lên robot, không cần build gì cả:**
 
-1. Tải [`apk/su-kien-medinova-v1.1.apk`](apk/su-kien-medinova-v1.1.apk) — bấm nút
+1. Tải [`apk/su-kien-medinova-v1.2.apk`](apk/su-kien-medinova-v1.2.apk) — bấm nút
    **Download raw file** (mũi tên tải xuống ở góc phải).
    Hoặc tải cả kho: **Code → Download ZIP**.
 2. Nối **cáp USB vào ĐẦU robot**, dùng **adb 1.0.41** của Android SDK
    (⚠ **không** dùng `C:\Windows\adb.exe` bản 1.0.39 của PUDU — hai bản giết tiến trình
    của nhau):
    ```powershell
-   adb install -r su-kien-medinova-v1.1.apk
+   adb install -r su-kien-medinova-v1.2.apk
    ```
    Hoặc để script làm hết: `.\tools\cai-len-robot.ps1`
 3. **Mở app "Đại sứ Medinova" từ RobotOS Home** bằng cách bấm biểu tượng.
@@ -108,7 +122,7 @@ robot quay lại `Diem 1`.
 
 ---
 
-## Bốn màn hình
+## Sáu màn hình
 
 ### 1. Màn chờ — chiếu banner
 
@@ -117,35 +131,64 @@ Ba tấm banner Medinova, **mỗi tấm 5 giây, vòng lặp liên tục**. Ba c
 
 **Cả màn hình là một nút.** Không có nút "bấm để bắt đầu" — ở gian hàng, khách chạm thẳng
 vào mặt robot, mà đặt một nút nhỏ thì phần lớn người đi qua không nhận ra là chạm được.
-Chạm vào đâu cũng vào thẳng màn trò chuyện.
+Chạm vào đâu cũng ra **trang chính**.
 
 > ⚠ Tấm đầu tiên khai `src` **ngay trong thẻ `<img>`**, không để JavaScript gán. Để JS gán
 > thì đo được **1,4 giây màn trắng** mỗi lần app khởi động — trình duyệt chỉ bắt đầu tải
 > ảnh sau khi chạy xong đoạn mã, rồi hiệu ứng mờ dần lại chờ ảnh giải mã. `dung-app.py`
 > có cổng kiểm bắt hai chỗ này lệch nhau.
 
-### 2. Màn trò chuyện — phần chính của app
+### 2. Trang chính — ba lựa chọn
+
+Ba thẻ to hết cỡ, không phải nút nhỏ trên thanh đầu: khách đứng cách máy một hai mét,
+nút nhỏ thì vừa khó thấy vừa khó chạm.
+
+Thẻ **Du hành** tự **khoá và nói rõ lý do** khi robot chưa đi được (chưa kết nối
+RobotOS, đang bận việc hệ thống). Giấu hẳn nút thì người trực tưởng app thiếu chức năng;
+hiện mà bấm không ăn thì họ bấm mãi.
+
+### 3. Xem thông tin — chỉ bấm, robot đọc
+
+Ba tab: **Fluomizin®** · **Gynoflor®** · **So sánh hai sản phẩm**.
+
+- Chọn một tab → cột trái hiện banner và phần **giới thiệu nhanh**, robot **đọc** phần đó.
+- Cột phải là lưới toàn bộ chủ đề của sản phẩm (16 / 17 / 4 mục) — cả danh sách nằm trọn
+  một màn, khách không phải vuốt.
+- Chạm một chủ đề → câu trả lời hiện **chữ to** kèm dòng *"Theo tài liệu thông tin thuốc
+  của Medinova"*, và robot đọc đúng câu đó. Có nút **🔊 Nghe lại**.
+
+⚠ **Màn này không có micro và không gọi mô hình.** Mọi chữ đọc ra đều lấy qua
+`window.layCauDoc()` — cùng một nguồn với màn trò chuyện, không có đường thứ hai.
+
+Phần "giới thiệu" của tab **So sánh** không phải chữ tự nghĩ ra: nó là câu trả lời
+**nguyên văn của mục C1** trong tài liệu, vì Medinova không viết đoạn giới thiệu riêng
+cho phần so sánh mà app thì không được tự viết một câu nào về thuốc.
+
+### 4. Màn trò chuyện — phần AI
 
 Cột trái là ảnh đại sứ Medinova cộng banner sản phẩm đang nói tới. Cột phải là khung hội
 thoại, ba tab sản phẩm, năm nút câu hỏi nhanh, ô gõ chữ và nút micro.
 
-**Mic tự mở ngay khi khách chạm vào màn hình** — mục đích của app là nói chuyện, bắt khách
-bấm thêm một nút micro là mất phần lớn người ngại chạm máy lạ. Mic **chỉ** mở ở màn này;
-về màn chờ là đóng, không nghe lỏm gian hàng.
+**Mic tự mở khi vào màn này** — bắt khách bấm thêm một nút micro là mất phần lớn người
+ngại chạm máy lạ. Mic **chỉ** sống ở màn này; rời màn là đóng ngay, không nghe lỏm gian hàng.
+
+Mic mở **trễ 1,4 giây** cho robot đọc xong câu chào — đo trên máy thật: câu chào bắt đầu
+10:41:22.391, mic mở 10:41:23.800. Mở ngay thì chính luồng chữ TTS của câu chào sẽ đóng
+lại cửa sổ nghe vừa mở và robot điếc cả lượt khách đó.
 
 Nút micro **tự ẩn** cho tới khi mô hình đám mây trả lời thật một lần. Nút bấm không phản
 ứng trước mặt khách của hãng dược còn tệ hơn không có nút. Vẫn gõ chữ hỏi được bình thường.
 
 Vắng khách **90 giây** thì tự về màn chờ, xoá sạch hội thoại và ngữ cảnh.
 
-### 3. Câu hỏi thường gặp
+### 5. Câu hỏi thường gặp
 
 Nút ☰ trên thanh đầu mở bảng **cả 37 câu**, chia ba nhóm, ba cột — gần như nằm trọn một màn
 để khách không phải vuốt tìm. Bấm một câu là robot trả lời ngay.
 
-### 4. Du hành — robot đi một vòng chào mừng
+### 6. Du hành — robot đi một vòng chào mừng
 
-Nút **🚶 Du hành** trên thanh đầu. Robot rời gian hàng, đi **vòng tròn không dừng** qua
+Thẻ **🚶 Du hành** ở trang chính. Robot rời gian hàng, đi **vòng tròn không dừng** qua
 `Diem 1` → `Diem 5` → quay lại `Diem 1`, **vừa đi vừa đọc câu chào mừng**. Màn hình chiếu
 biểu cảm mặt cười; góc trên trái có năm chấm cho biết đang ở chặng nào.
 
@@ -165,11 +208,14 @@ thường; robot đứng chết giữa đường thì người trực phải ch�
 
 ⚠ **Trong suốt chế độ này micro ĐÓNG và AI không được mở miệng.** Robot đang đi giữa
 lối đi đông người: nghe tự do nghĩa là nó bắt lời người qua đường rồi trả lời chen vào
-giữa câu chào của chính nó. Bấm **Dừng** là robot về màn Trò chuyện và **mic tự mở lại**.
+giữa câu chào của chính nó. Bấm **Dừng** là robot về **trang chính**, mic vẫn đóng — người bấm nút chưa chắc đã là
+người muốn hỏi chuyện.
 
 ---
 
 ## Ba luật tiếng nói — anh Trường chốt 27/08/2026
+
+Áp cho **cả ba chế độ**: du hành, xem thông tin, trò chuyện.
 
 | Luật | Làm ở đâu |
 |---|---|
@@ -408,10 +454,16 @@ Mỗi dòng: giờ · mức tin cậy · id đã chọn · lỗi · câu khách 
 - [ ] **Chưa chạy trên robot thật.** Phải kiểm: robot có đọc được tên thuốc
       *"Fluomizin"* / *"Gynoflor"* ra tiếng nghe được không — đây là hai từ tiếng Thụy Sĩ
       đưa vào bộ đọc tiếng Việt. Nếu đọc méo thì phải viết phiên âm vào cột `doc`.
-- [ ] **Chế độ du hành chưa chạm bánh xe lần nào.** Bản thử trên máy tính chỉ giả bộ đi
-      mất 2,5 giây mỗi chặng — nó KHÔNG thử được: tên điểm có đúng không, robot có định vị
-      được không, lối đi ở triển lãm có đủ rộng cho Nova không. Buổi máy thật đầu tiên phải
-      là buổi **đo đạc**, không phải buổi demo.
+- [ ] **Chế độ du hành chưa chạm bánh xe lần nào.** Ngày 27/08 đã cắm dây, cài lên robot
+      và bấm tới hộp xác nhận rồi DỪNG — không cho robot chạy vì máy đang cắm cáp và có
+      người đứng cạnh. Chưa thử được: tên điểm có đúng không, robot có định vị được không,
+      lối đi ở triển lãm có đủ rộng cho Nova không. Buổi chạy đầu tiên phải là buổi **đo
+      đạc**, có người đứng canh và rút cáp trước.
+- [ ] **Chưa nghe được robot phát âm "Fluomizin" và "Gynoflor".** Máy đã đọc đúng chữ
+      (log xác nhận), nhưng máy tính không nghe được tiếng ra loa. Đứng cạnh robot bấm một
+      chủ đề bất kỳ ở màn Xem thông tin rồi nghe: méo thì phải viết phiên âm vào cột `doc`.
+- [ ] **Kéo nhật ký về sau mỗi buổi chạy máy thật** rồi bổ sung `BI_DANH`. Lần 27/08 nhặt
+      được `luôn mibin`, `torpholomin` — không ai đoán ra được mấy chuỗi đó.
 - [ ] **Chốt xem có thật sự dùng du hành ở sự kiện này không.** Du hành đòi quét bản đồ cả
       khu triển lãm — mà mặt bằng triển lãm thường chỉ dựng xong sát giờ khai mạc. Nếu
       không kịp quét thì bỏ hẳn nút đó đi, app vẫn chạy đủ phần trò chuyện.

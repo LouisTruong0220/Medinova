@@ -178,6 +178,83 @@ BI_DANH = {
     ],
 }
 
+# ── BÍ DANH ĐO ĐƯỢC TRÊN MÁY THẬT ────────────────────────────────────────
+#
+# Mấy chuỗi dưới đây KHÔNG phải đoán. Chúng là thứ bộ nhận dạng giọng nói của hãng
+# thật sự trả về khi người ta nói "Fluomizin" trước mặt robot, lấy từ nhật ký
+# /sdcard/Android/data/vn.roboworld.medinova/files/nhat-ky/ ngày 27/08/2026.
+#
+# Nhìn "Luôn mibin" hay "Torpholomin" thì không ai nghĩ ra được bằng cách ngồi đoán
+# — máy nghe tiếng Thụy Sĩ bằng bộ tiếng Việt nên nó nắn về những âm tiết có nghĩa
+# trong tiếng Việt. Mỗi lần chạy máy thật xong PHẢI kéo nhật ký về và bổ sung vào
+# đây, không thì đúng câu hỏi phổ biến nhất ("thuốc này là thuốc gì") lại trượt.
+BI_DANH["fluomizin"] += [
+    "luon mibin", "luôn mibin", "luon mi bin", "torpholomin", "tor pho lo min",
+    "thophlomin", "to pho lo min", "phu lo mi din", "lu o mi bin", "luomibin",
+]
+BI_DANH["gynoflor"] += [
+    "di no flo", "gi no pho", "chi no flo", "ghi no flo",
+]
+
+# ── CÂU XÃ GIAO — chữ của APP, KHÔNG phải nội dung thuốc ─────────────────
+#
+# Vì sao phải có: đo trên máy thật 27/08/2026, khách nói "Xin chào." thì robot đáp
+# *"Tài liệu hiện có chưa cung cấp thông tin này. Xin Quý khách trao đổi thêm với
+# bác sĩ, dược sĩ…"* — vì bộ tra cứu không tìm được ứng viên nào nên rơi thẳng vào
+# câu dự phòng. Chào một câu mà bị đáp như thế thì khách bỏ đi ngay.
+#
+# ⚠ TUYỆT ĐỐI không có chữ nào về thuốc trong khối này. Đây là phần "giao tiếp",
+#   nó chỉ được chào, cảm ơn, và mời khách hỏi tiếp. Script có cổng kiểm bên dưới.
+#
+# Chặn bằng MÃ chứ không hỏi mô hình: nhanh hơn, rẻ hơn, và không có đường nào để
+# mô hình chen nội dung thuốc vào một câu chào.
+XA_GIAO = [
+    {
+        "ten": "chao-hoi",
+        "tu": ["xin chao", "chao em", "chao ban", "chao robot", "hello", "helo", "hi ban",
+               "alo", "chao buoi sang", "chao buoi chieu"],
+        "dap": "Em xin chào Quý khách. Em là đại sứ Medinova đến từ Thụy Sĩ. "
+               "Quý khách muốn tìm hiểu sản phẩm nào ạ?",
+    },
+    {
+        "ten": "hoi-robot-la-ai",
+        "tu": ["ban la ai", "em la ai", "ten gi", "ten la gi", "ban ten", "em ten",
+               "robot gi", "ai lam ra ban", "ban cua hang nao"],
+        "dap": "Dạ, em là robot lễ tân của Medinova Switzerland. Em giới thiệu hai sản "
+               "phẩm Fluomizin và Gynoflor theo đúng tài liệu thông tin thuốc ạ.",
+    },
+    {
+        "ten": "cam-on",
+        "tu": ["cam on", "cam on em", "cam on ban", "thank", "tot lam", "gioi qua",
+               "hay qua", "de thuong"],
+        "dap": "Dạ không có gì ạ. Quý khách cần hỏi gì thêm cứ nói với em.",
+    },
+    {
+        "ten": "tam-biet",
+        "tu": ["tam biet", "chao tam biet", "bye", "em di day", "toi di day", "di nhe"],
+        "dap": "Em cảm ơn Quý khách đã ghé gian hàng Medinova. Kính chúc Quý khách "
+               "nhiều sức khỏe ạ.",
+    },
+    {
+        "ten": "khong-nghe-ro",
+        "tu": ["noi lai", "nhac lai", "doc lai", "khong nghe ro", "noi to hon",
+               "nghe khong ro"],
+        "dap": "Dạ, Quý khách chạm vào câu hỏi trên màn hình thì em đọc lại ạ.",
+    },
+]
+
+# Cổng kiểm: câu xã giao chạm vào nội dung thuốc là DỪNG. Cho phép đúng hai tên sản
+# phẩm (để mời khách), cấm mọi từ về liều lượng, hoạt chất, chỉ định.
+TU_CAM_XA_GIAO = re.compile(
+    r"\d|miligam|\bmg\b|liều|lieu|viên|vien|đặt|chỉ định|chi dinh|chống chỉ định|"
+    r"tác dụng|tac dung|bảo quản|bao quan|dequalinium|lactobacillus|estriol|"
+    r"candida|âm đạo|am dao|thai kỳ|thai ky|cho con bú", re.IGNORECASE)
+for x in XA_GIAO:
+    if TU_CAM_XA_GIAO.search(x["dap"]):
+        raise SystemExit(
+            "Câu xã giao '%s' chạm vào nội dung thuốc — không được phép.\n  %s"
+            % (x["ten"], x["dap"]))
+
 # Nút bấm nhanh ở màn trò chuyện. Chọn tay theo câu khách hay hỏi ở gian hàng, KHÔNG
 # lấy máy móc năm câu đầu bảng — hai câu đầu mỗi bảng đều là "thuốc gì / thành phần",
 # bày cả hai lên là chiếm chỗ mà không thêm thông tin.
@@ -259,10 +336,17 @@ du_lieu = {
     "loi_chao": loi_chao,
     "loi_ket": loi_ket,
     "du_phong": du_phong,
+    # Ba mục cho màn "Xem thông tin". Mục "chung" KHÔNG phải chữ tự nghĩ ra: nó là
+    # câu trả lời NGUYÊN VĂN của C1 ("Fluomizin và Gynoflor khác nhau thế nào?") —
+    # tài liệu Medinova không có đoạn giới thiệu riêng cho phần so sánh, mà app thì
+    # không được tự viết một câu nào về thuốc.
     "gioi_thieu": [
-        {"sp": "fluomizin", "ten": "Fluomizin\u00ae", "doc": gt_flu},
-        {"sp": "gynoflor", "ten": "Gynoflor\u00ae", "doc": gt_gyn},
+        {"sp": "fluomizin", "ten": "Fluomizin®", "doc": gt_flu},
+        {"sp": "gynoflor", "ten": "Gynoflor®", "doc": gt_gyn},
+        {"sp": "chung", "ten": "So sánh hai sản phẩm",
+         "doc": next(x["doc"] for x in hoi_dap if x["id"] == "C1")},
     ],
+    "xa_giao": XA_GIAO,
     "bi_danh": BI_DANH,
     "goi_y": GOI_Y,
     "du_hanh": {

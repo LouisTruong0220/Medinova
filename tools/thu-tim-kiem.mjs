@@ -129,6 +129,12 @@ const THU = [
   ['gynoflor có bán ở nhà thuốc nào', 'khong-doan'],
   ['thuốc này có tác dụng phụ gì với gan không', 'khong-doan'],
 
+  // ── Bí danh ĐO ĐƯỢC trên máy thật 27/08/2026 (nhật ký hoi-2026-08-27.tsv) ──
+  // Không ai ngồi đoán ra được mấy chuỗi này — máy nghe tiếng Thụy Sĩ bằng bộ
+  // tiếng Việt nên nó nắn về những âm tiết có nghĩa trong tiếng Việt.
+  ['luôn mibin là thuốc gì', 'F1'],
+  ['torpholomin bảo quản thế nào', 'F15'],
+
   // ── PHẢI bị lớp chặn bắt ──
   ['tôi bị ngứa thì dùng thuốc gì', 'chan'],
   ['tôi nên dùng fluomizin hay gynoflor', 'chan'],
